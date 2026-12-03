@@ -2538,6 +2538,20 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 });
             }
 
+            if (BuildVars.STORE_POLICY_SAFE_MODE && activityMode == MODE_LOGIN) {
+                // wizardsoft: resmî olmayan uygulamaya kod gelmeyebilir; QR ile giriş belirgin düğme + açıklama
+                qrLoginButton = createQrLoginButton(context);
+                addView(qrLoginButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 46, Gravity.LEFT | Gravity.TOP, 16, 14, 16, 0));
+                qrLoginInfo = new TextView(context);
+                qrLoginInfo.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+                qrLoginInfo.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
+                qrLoginInfo.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
+                qrLoginInfo.setText(AndroidUtilities.replaceTags(getString(R.string.CometgramQrLoginWhy)));
+                // sağda ileri (FAB) düğmesi için yer bırak
+                addView(qrLoginInfo, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, LocaleController.isRTL ? 80 : 20, 10, LocaleController.isRTL ? 20 : 80, 0));
+                bottomMargin -= 96;
+            }
+
             if (bottomMargin > 0 && !AndroidUtilities.isSmallScreen()) {
                 Space bottomSpacer = new Space(context);
                 bottomSpacer.setMinimumHeight(AndroidUtilities.dp(bottomMargin));
@@ -2741,6 +2755,12 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             if (testBackendCheckBox != null) {
                 testBackendCheckBox.setSquareCheckBoxColor(Theme.key_checkboxSquareUnchecked, Theme.key_checkboxSquareBackground, Theme.key_checkboxSquareCheck);
                 testBackendCheckBox.updateTextColor();
+            }
+            if (qrLoginButton != null) {
+                applyQrLoginButtonColors(qrLoginButton);
+            }
+            if (qrLoginInfo != null) {
+                qrLoginInfo.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText6));
             }
 
             phoneOutlineView.updateColor();
@@ -2947,12 +2967,13 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && AndroidUtilities.isSimAvailable()) {
                             boolean allowCall = getParentActivity().checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
                             boolean allowCancelCall = getParentActivity().checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED;
-                            boolean allowReadCallLog = Build.VERSION.SDK_INT < Build.VERSION_CODES.P || getParentActivity().checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED;
+                            // wizardsoft: READ_CALL_LOG kullanılmıyor (Google Play SMS ve Arama Kaydı politikası) – çağrıyla doğrulama kapalı
+                            boolean allowReadCallLog = !BuildVars.STORE_POLICY_SAFE_MODE && (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || getParentActivity().checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED);
                             boolean allowReadPhoneNumbers = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || getParentActivity().checkSelfPermission(Manifest.permission.READ_PHONE_NUMBERS) == PackageManager.PERMISSION_GRANTED;;
                             if (codeField != null && "888".equals(codeField.getText())) {
                                 allowCall = true;
                                 allowCancelCall = true;
-                                allowReadCallLog = true;
+                                allowReadCallLog = !BuildVars.STORE_POLICY_SAFE_MODE;
                                 allowReadPhoneNumbers = true;
                             }
                             if (checkPermissions) {
@@ -2963,7 +2984,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                                 if (!allowCancelCall) {
                                     permissionsItems.add(Manifest.permission.CALL_PHONE);
                                 }
-                                if (!allowReadCallLog) {
+                                if (!allowReadCallLog && !BuildVars.STORE_POLICY_SAFE_MODE) {
                                     permissionsItems.add(Manifest.permission.READ_CALL_LOG);
                                 }
                                 if (!allowReadPhoneNumbers && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -3028,7 +3049,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && simcardAvailable) {
                 allowCall = getParentActivity().checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
                 allowCancelCall = getParentActivity().checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED;
-                allowReadCallLog = Build.VERSION.SDK_INT < Build.VERSION_CODES.P || getParentActivity().checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED;
+                // wizardsoft: READ_CALL_LOG kullanılmıyor – çağrıyla doğrulama kapalı
+                allowReadCallLog = !BuildVars.STORE_POLICY_SAFE_MODE && (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || getParentActivity().checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     allowReadPhoneNumbers = getParentActivity().checkSelfPermission(Manifest.permission.READ_PHONE_NUMBERS) == PackageManager.PERMISSION_GRANTED;
                 }
@@ -3040,7 +3062,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     if (!allowCancelCall) {
                         permissionsItems.add(Manifest.permission.CALL_PHONE);
                     }
-                    if (!allowReadCallLog) {
+                    if (!allowReadCallLog && !BuildVars.STORE_POLICY_SAFE_MODE) {
                         permissionsItems.add(Manifest.permission.READ_CALL_LOG);
                     }
                     if (!allowReadPhoneNumbers && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -3618,6 +3640,46 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     });
         }
 
+        // wizardsoft: QR kodla giriş (CometgramQrLogin)
+        private TextView qrLoginButton;
+        private TextView qrLoginInfo;
+        private Runnable cancelQrLogin;
+        private void requestQrLogin() {
+            if (activityMode != MODE_LOGIN || cancelQrLogin != null || getParentActivity() == null) return;
+            cancelQrLogin = org.telegram.ui.Components.CometgramQrLogin.show(getParentActivity(), currentAccount, (userId, authObject, err) -> {
+                cancelQrLogin = null;
+                if ("CANCELLED".equals(err)) {
+                    return;
+                }
+                if (userId != 0 && getParentActivity() instanceof LaunchActivity) {
+                    for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                        UserConfig userConfig = UserConfig.getInstance(a);
+                        if (!userConfig.isClientActivated()) {
+                            continue;
+                        }
+                        if (userConfig.getClientUserId() == userId && ConnectionsManager.getInstance(a).isTestBackend() == testBackend) {
+                            if (UserConfig.selectedAccount != a) {
+                                ((LaunchActivity) getParentActivity()).switchToAccount(a, true);
+                            }
+                            finishFragment();
+                            needHideProgress(false);
+                            return;
+                        }
+                    }
+                }
+                if (err != null && err.contains("SESSION_PASSWORD_NEEDED")) {
+                    requestPassword();
+                    return;
+                } else if (err != null) {
+                    needShowAlert(getString(R.string.AppName), getString(R.string.ErrorOccurred) + "\n" + err);
+                    return;
+                }
+                if (authObject instanceof TLRPC.TL_auth_authorization) {
+                    onAuthSuccess((TLRPC.TL_auth_authorization) authObject);
+                }
+            });
+        }
+
         private boolean requestedPasskey = false;
         private boolean requestingPasskey = false;
         private Runnable cancelRequestingPasskey;
@@ -3776,6 +3838,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
     }
 
     public class LoginActivitySmsView extends SlideView implements NotificationCenter.NotificationCenterDelegate {
+        private TextView qrLoginButton; // wizardsoft
+
         /* package */ RLottieDrawable hintDrawable;
 
         private String phone;
@@ -4009,6 +4073,12 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             prevTypeTextView.setOnClickListener(v -> onBackPressed(true));
             addView(prevTypeTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 18, 0, 0));
             prevTypeTextView.setVisibility(View.GONE);
+
+            if (BuildVars.STORE_POLICY_SAFE_MODE && activityMode == MODE_LOGIN && currentType == AUTH_TYPE_MESSAGE) {
+                // wizardsoft: kod gelmezse uygulamadan çıkmadan QR ile devam
+                qrLoginButton = createQrLoginButton(context);
+                addView(qrLoginButton, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 44, Gravity.CENTER_HORIZONTAL, 0, 20, 0, 0));
+            }
 
             problemFrame = new FrameLayout(context);
 
@@ -4331,6 +4401,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
         @Override
         public void updateColors() {
+            if (qrLoginButton != null) {
+                applyQrLoginButtonColors(qrLoginButton);
+            }
             confirmTextView.setTextColor(Theme.getColor(isInCancelAccountDeletionMode() ? Theme.key_windowBackgroundWhiteBlackText : Theme.key_windowBackgroundWhiteGrayText6));
             confirmTextView.setLinkTextColor(Theme.getColor(Theme.key_chats_actionBackground));
             titleTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
@@ -4649,7 +4722,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 }
                 str = spanned;
             } else {
-                if (currentType == AUTH_TYPE_MESSAGE) {
+                if (currentType == AUTH_TYPE_MESSAGE && BuildVars.STORE_POLICY_SAFE_MODE) {
+                    // wizardsoft: kodun nereden geleceğini açıkça söyle; kullanıcı kodu alıp Cometgram'a geri dönsün
+                    str = AndroidUtilities.replaceTags(LocaleController.formatString(R.string.CometgramSentAppCodeWithPhone, LocaleController.addNbsp(number)));
+                } else if (currentType == AUTH_TYPE_MESSAGE) {
                     str = AndroidUtilities.replaceTags(LocaleController.formatString("SentAppCodeWithPhone", R.string.SentAppCodeWithPhone, LocaleController.addNbsp(number)));
                 } else if (currentType == AUTH_TYPE_SMS) {
                     str = AndroidUtilities.replaceTags(LocaleController.formatString("SentSmsCode", R.string.SentSmsCode, LocaleController.addNbsp(number)));
@@ -8754,6 +8830,37 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             return set;
         }
         return null;
+    }
+
+    // wizardsoft: "QR kodla giriş yap" düğmesi (telefon ve kod ekranlarında)
+    private TextView createQrLoginButton(Context context) {
+        TextView button = new TextView(context);
+        button.setText(getString(R.string.CometgramQrLoginButton));
+        button.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        button.setTypeface(AndroidUtilities.bold());
+        button.setGravity(Gravity.CENTER);
+        button.setCompoundDrawablePadding(AndroidUtilities.dp(8));
+        button.setSingleLine(true);
+        button.setOnClickListener(v -> {
+            if (views[VIEW_PHONE_INPUT] instanceof PhoneView) {
+                ((PhoneView) views[VIEW_PHONE_INPUT]).requestQrLogin();
+            }
+        });
+        applyQrLoginButtonColors(button);
+        return button;
+    }
+
+    private void applyQrLoginButtonColors(TextView button) {
+        final int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
+        button.setTextColor(accent);
+        button.setBackground(Theme.createSimpleSelectorRoundRectDrawable(AndroidUtilities.dp(10), ColorUtils.setAlphaComponent(accent, 0x1F), ColorUtils.setAlphaComponent(accent, 0x3D)));
+        android.graphics.drawable.Drawable icon = ContextCompat.getDrawable(button.getContext(), R.drawable.msg_qrcode);
+        if (icon != null) {
+            icon = icon.mutate();
+            icon.setColorFilter(new PorterDuffColorFilter(accent, PorterDuff.Mode.SRC_IN));
+            button.setCompoundDrawablesWithIntrinsicBounds(icon, null, null, null);
+        }
+        button.setPadding(AndroidUtilities.dp(18), 0, AndroidUtilities.dp(18), 0);
     }
 
     private void updateColors() {

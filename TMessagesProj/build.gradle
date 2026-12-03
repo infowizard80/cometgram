@@ -148,6 +148,16 @@ android {
         minSdkVersion 23
         targetSdkVersion 36
 
+        // wizardsoft: Telegram api_id/api_hash yalnızca local.properties'te (TG_APP_ID, TG_APP_HASH)
+        def tgAppId = getProps("TG_APP_ID")
+        def tgAppHash = getProps("TG_APP_HASH")
+        // wizardsoft: resmî Telegram api_id'sine geri düşme YOK. Kendi değerlerimiz local.properties'te olmalı.
+        if (!tgAppId || !tgAppHash || !tgAppId.trim().matches("[0-9]+") || !tgAppHash.trim().matches("[0-9a-fA-F]{32}")) {
+            throw new GradleException("local.properties: TG_APP_ID (sayı) ve TG_APP_HASH (32 karakter) eksik veya hatalı. Satırların başında # olmamalı.")
+        }
+        buildConfigField "int", "TG_APP_ID", tgAppId.trim()
+        buildConfigField "String", "TG_APP_HASH", "\"" + tgAppHash.trim() + "\""
+
         vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
 
         multiDexEnabled true
@@ -255,7 +265,7 @@ def getProps(String propName) {
         return "";
     }
 }
-apply plugin: 'com.google.gms.google-services'
+// wizardsoft: google-services yalnızca uygulama modülünde (TMessagesProj_App); kütüphanede Telegram'ın Firebase yapılandırması kullanılmıyor
 
 task checkVisibility {
     doFirst {

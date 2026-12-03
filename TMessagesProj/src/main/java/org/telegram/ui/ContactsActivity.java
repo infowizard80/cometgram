@@ -1116,7 +1116,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         if (activity == null || !UserConfig.getInstance(currentAccount).syncContacts || activity.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED/* && activity.checkSelfPermission(Manifest.permission.WRITE_CONTACTS) == PackageManager.PERMISSION_GRANTED*/) {
             return;
         }
-        if (alert && askAboutContacts) {
+        if (alert && (askAboutContacts || BuildVars.STORE_POLICY_SAFE_MODE)) { // wizardsoft: izin isteğinden önce her zaman açıklama
             AlertDialog.Builder builder = AlertsCreator.createContactsPermissionDialog(activity, param -> {
                 MessagesController.getGlobalNotificationsSettings().edit().putBoolean("askAboutContacts2", false).commit();
                 NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.contactsPermissionBadgeCheck);

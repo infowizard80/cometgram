@@ -4780,11 +4780,142 @@ public class LocaleController {
     }
 
     @Nullable
+    // wizardsoft: marka metinleri Telegram'ın bulut çevirileriyle ezilmez (uygulama adı + karşılama ekranı sayfaları)
+    private static boolean isBrandString(String key, @StringRes int stringRes) {
+        if (stringRes == R.string.AppName || stringRes == R.string.AppNameBeta || stringRes == R.string.Page1Title || stringRes == R.string.Page1Message
+                || stringRes == R.string.Page2Message || stringRes == R.string.Page3Message || stringRes == R.string.Page4Message
+                || stringRes == R.string.Page5Message || stringRes == R.string.Page6Message) {
+            return true;
+        }
+        if (key == null) return false;
+        switch (key) {
+            case "AppName": case "AppNameBeta": case "Page1Title": case "Page1Message": case "Page2Message":
+            case "Page3Message": case "Page4Message": case "Page5Message": case "Page6Message":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    // wizardsoft: metinde uygulamanın KENDİSİNİ kastettiği yerlerde (izin, bildirim, güncelleme, depolama, kilit...)
+    // "Telegram" yerine "Cometgram" gösterilir. Telegram ağı/hizmeti/resmî uygulama kastedilen metinler
+    // (ör. "Telegram uygulamanıza kod gönderdik", "Telegram Premium") olduğu gibi kalır.
+    private static final java.util.HashSet<String> BRAND_SELF_REF_KEYS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "Page2Message", "Page3Message", "Page4Message", "Page5Message", "Page6Message",
+            "NoChats", "CreateNewThemeAlert", "LowDiskSpaceMessage", "ScreenCaptureAlert", "OptimizingTelegram",
+            "MigrateOldFolderDescription", "SdCardAlert", "BrowserSettingsEnableInfo", "BrowserSettingsCookiesInfo",
+            "RoundVideoCompositionInfo",
+            "AppUpdate",
+            "AppUpdateBeta",
+            "UpdateTelegram",
+            "UpdateAppAlert",
+            "TelegramVersion",
+            "StorageUsageTelegram",
+            "StorageUsageTelegramLess",
+            "LocalDatabaseInfo",
+            "ClearTelegramCache",
+            "TelegramCacheSize",
+            "LocalDatabaseSize",
+            "ClearingCacheDescription",
+            "NotificationsPermissionAlertSubtitle",
+            "NotificationHiddenName",
+            "NotificationHiddenChatName",
+            "QRCodePermissionNoCameraWithHint",
+            "PermissionStorageWithHint",
+            "PermissionNoAudioWithHint",
+            "PermissionNoBluetoothWithHint",
+            "PermissionNoAudioVideoWithHint",
+            "PermissionNoCameraWithHint",
+            "PermissionNoCameraMicVideo",
+            "PermissionNoLocation",
+            "PermissionNoLocationStory",
+            "PermissionNoLocationFriends",
+            "PermissionNoLocationNavigation",
+            "PermissionNoContactsSharing",
+            "PermissionNoContactsSaving",
+            "PermissionNoStorageAvatar",
+            "PermissionNoAudioStorageStory",
+            "PermissionDrawAboveOtherApps",
+            "PermissionDrawAboveOtherAppsGroupCall",
+            "PermissionXiaomiLockscreen",
+            "PermissionFSILockscreen",
+            "PermissionBackgroundLocation",
+            "VoipNeedMicPermissionWithHint",
+            "VoipNeedMicCameraPermissionWithHint",
+            "VoipNeedCameraPermission",
+            "AgeVerificationNeedCameraPermission",
+            "AllowReadCall",
+            "AllowReadCallAndLog",
+            "AllowReadCallLog",
+            "AllowFillNumber",
+            "AllowBackgroundActivityInfo",
+            "AllowBackgroundActivityInfoOneUIBelowS",
+            "AllowBackgroundActivityInfoOneUIAboveS",
+            "CreatePasscodeInfoPIN",
+            "CreatePasscodeInfoPassword",
+            "UnlockToUse",
+            "AppLocked",
+            "EnterYourPasscodeInfo",
+            "EnterYourTelegramPasscode",
+            "ChangePasscodeInfo",
+            "BotLocationPermissionRequestDeniedApp",
+            "LiveLocationPausedText",
+            "ImportImportingInfo",
+            "ProfilePopupNotificationInfo",
+            "SdCardErrorDescription",
+            "UnsupportedBlockMessage",
+            "UnsupportedMessageMessage",
+            "UnsupportedMedia2",
+            "StoryUnsupported",
+            "GiftOnchainErrorUnsupported",
+            "IncomingCallsSystemSettingDescription",
+            "UseProxySponsorInfo",
+            "BrowserSettingsCustomTabs",
+            "BrowserSettingsNoCustomTabsInfo",
+            "OpenInTelegramBrowser",
+            "BrowserExternalRestricted",
+            "SentCallCode",
+            "UpdateContactsMessage"
+    ));
+    private static volatile java.util.HashSet<Integer> brandSelfRefIds;
+
+    private static boolean isBrandSelfRef(String key, @StringRes int stringRes) {
+        if (!BuildVars.STORE_POLICY_SAFE_MODE) return false;
+        if (key != null && BRAND_SELF_REF_KEYS.contains(key)) return true;
+        if (stringRes == 0) return false;
+        java.util.HashSet<Integer> ids = brandSelfRefIds;
+        if (ids == null) {
+            ids = new java.util.HashSet<>();
+            final Context ctx = ApplicationLoader.applicationContext;
+            for (String k : BRAND_SELF_REF_KEYS) {
+                int id = ctx.getResources().getIdentifier(k, "string", ctx.getPackageName());
+                if (id != 0) ids.add(id);
+            }
+            brandSelfRefIds = ids;
+        }
+        return ids.contains(stringRes);
+    }
+
+    private static String brandify(String value) {
+        if (value == null) return null;
+        return value
+                .replace("Telegram", "Cometgram")
+                .replace("Телеграмм", "Cometgram")
+                .replace("Телеграм", "Cometgram")
+                .replace("تيليجرام", "Cometgram")
+                .replace("تلگرام", "Cometgram");
+    }
+
     private String getStringV2(String key, @StringRes int stringRes, String fallback) {
+        final String value = getStringV2Raw(key, stringRes, fallback);
+        return isBrandSelfRef(key, stringRes) ? brandify(value) : value;
+    }
+
+    private String getStringV2Raw(String key, @StringRes int stringRes, String fallback) {
         final Context context = ApplicationLoader.applicationContext;
         String value;
 
-        if (BuildVars.USE_CLOUD_STRINGS) {
+        if (BuildVars.USE_CLOUD_STRINGS && !isBrandString(key, stringRes)) {
             value = localizationExternal.getByResNameOrResId(context, key, stringRes);
             if (value != null) {
                 return value;

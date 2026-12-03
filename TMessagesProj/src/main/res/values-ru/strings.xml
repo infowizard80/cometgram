@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="AppName">Telegram</string>
-    <string name="AppNameBeta">Telegram Beta</string>
+    <string name="AppName">Cometgram</string>
+    <string name="AppNameBeta">Cometgram Beta</string>
     <string name="LanguageName">Русский</string>
     <string name="English">Английский</string>
     <string name="LanguageNameInEnglish">Russian</string>
@@ -209,18 +209,18 @@
     <string name="CheckYourNewEmailSubtitle">Введите код, который пришёл на указанный Вами адрес %1$s.</string>
     <string name="LoginOrSingInWithGoogle">или</string>
     <!--Intro view-->
-    <string name="Page1Title">Telegram</string>
+    <string name="Page1Title">Cometgram</string>
     <string name="Page2Title">Быстрый</string>
     <string name="Page3Title">Бесплатный</string>
     <string name="Page4Title">Безопасный</string>
     <string name="Page5Title">Мощный</string>
     <string name="Page6Title">Облачный</string>
-    <string name="Page1Message">Самый **быстрый** мессенджер в мире.\n**Бесплатный** и **безопасный**.</string>
-    <string name="Page2Message">**Telegram** доставляет сообщения быстрее\nлюбого другого приложения.</string>
-    <string name="Page3Message">**Telegram** предоставляет бесплатное безлимитное облачное хранилище для чатов и медиа.\n</string>
-    <string name="Page4Message">**Telegram** защищает Вашу переписку от злоумышленников.</string>
-    <string name="Page5Message">**Telegram** не ограничивает размер\n Ваших медиафайлов и чатов.</string>
-    <string name="Page6Message">В **Telegram** можно переписываться с любого количества устройств.</string>
+    <string name="Page1Message">Неофициальный мессенджер на базе Telegram API.\n**Быстрый** и **безопасный**.</string>
+    <string name="Page2Message">**Cometgram** доставляет сообщения\nбыстро и надёжно.</string>
+    <string name="Page3Message">**Cometgram** бесплатен: безлимитное облачное\nхранилище для чатов и медиа.</string>
+    <string name="Page4Message">Ваши сообщения защищены\n**шифрованием**.</string>
+    <string name="Page5Message">Отправляйте фото, видео и большие\nфайлы с **Cometgram**.</string>
+    <string name="Page6Message">**Cometgram** даёт доступ к сообщениям\nс нескольких устройств.</string>
     <string name="StartMessaging">Начать общение</string>
     <!--date formatters-->
     <string name="formatterBoostExpired">dd MMM yyyy</string>
@@ -263,4 +263,12 @@
     <string name="RemindTodayAt">\'Отправить сегодня в\' HH:mm</string>
     <string name="RemindDayAt">\'Отправить\' d MMM \'в\' HH:mm</string>
     <string name="RemindDayYearAt">\'Напомнить\' d MMM yyyy \'в\' HH:mm</string>
+    <string name="CometgramContactsDisclosure">Приложению **Cometgram** нужен доступ к вашим контактам, чтобы показать, кто из ваших друзей уже есть в Telegram.\n\nИмена и номера телефонов из ваших контактов будут загружены на зашифрованные облачные серверы Telegram и будут синхронизироваться, чтобы вы могли связаться с ними на всех своих устройствах.\n\nСинхронизацию контактов можно отключить, а синхронизированные контакты удалить в любой момент: Настройки > Конфиденциальность.</string>
+    <string name="CometgramQrLoginTitle">Вход по QR-коду</string>
+    <string name="CometgramQrLoginSteps">1. Откройте **Telegram** на другом телефоне\n2. Перейдите в **Настройки > Устройства > Подключить устройство**\n3. Наведите камеру на этот код</string>
+    <string name="CometgramQrLoginWaiting">Ожидание сканирования кода…</string>
+    <string name="CometgramQrLoginConfirming">Подтверждение…</string>
+    <string name="CometgramQrLoginButton">Войти по QR-коду</string>
+    <string name="CometgramQrLoginWhy">Cometgram — неофициальное приложение на основе Telegram API, поэтому Telegram может не присылать ему коды входа. Самый надёжный способ — войти по QR-коду через приложение **Telegram** на другом устройстве.</string>
+    <string name="CometgramSentAppCodeWithPhone">Мы отправили код для %1$s в официальное приложение **Telegram** на другом устройстве, в чат **Telegram**. Скопируйте его и вернитесь сюда, чтобы ввести.\n\nКод не пришёл? Войдите по QR-коду.</string>
 </resources>

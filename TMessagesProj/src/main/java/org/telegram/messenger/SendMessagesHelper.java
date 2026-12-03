@@ -4715,7 +4715,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                         final TLRPC.TL_messageMediaDice mediaDice = new TLRPC.TL_messageMediaDice();
                         mediaDice.emoticon = message;
                         mediaDice.value = -1;
-                        if (sendMessageParams.dice_stake > 0) {
+                        if (sendMessageParams.dice_stake > 0 && !BuildVars.STORE_POLICY_SAFE_MODE) {
                             mediaDice.game_outcome = new TLRPC.TL_messages_emojiGameOutcome();
                             mediaDice.game_outcome.seed = new byte[] {};
                             mediaDice.game_outcome.ton_amount = 0;
@@ -5862,7 +5862,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                             inputMedia = inputMediaPoll;
                         }
                     } else if (type == MEDIA_TYPE_DICE) {
-                        if (sendMessageParams.dice_stake > 0) {
+                        if (sendMessageParams.dice_stake > 0 && !BuildVars.STORE_POLICY_SAFE_MODE) {
                             final TLRPC.TL_inputMediaStakeDice inputMediaStakeDice = new TLRPC.TL_inputMediaStakeDice();
                             inputMediaStakeDice.ton_amount = sendMessageParams.dice_stake;
                             inputMediaStakeDice.client_seed = Utilities.random.generateSeed(32);

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- wizardsoft: Türkçe marka metinleri (diğer metinler Telegram'ın bulut çevirisinden gelir) -->
+<resources>
+    <string name="AppName">Cometgram</string>
+    <string name="AppNameBeta">Cometgram Beta</string>
+    <string name="Page1Title">Cometgram</string>
+    <string name="Page1Message">Telegram API\'si üzerine kurulu resmî olmayan mesajlaşma uygulaması.\n**Hızlı** ve **güvenli**.</string>
+    <string name="CometgramContactsDisclosure">**Cometgram**, arkadaşlarından hangilerinin Telegram\'da olduğunu gösterebilmek için kişilerine erişmek istiyor.\n\nKişilerindeki adlar ve telefon numaraları Telegram\'ın şifreli bulut sunucularına yüklenir ve tüm cihazlarında onlara ulaşabilmen için eşitlenmeye devam eder.\n\nKişi eşitlemeyi istediğin zaman kapatabilir, eşitlenmiş kişileri Ayarlar > Gizlilik ve Güvenlik bölümünden silebilirsin.</string>
+    <string name="Page2Message">**Cometgram** mesajlarını\nhızlı ve güvenilir şekilde iletir.</string>
+    <string name="Page3Message">**Cometgram** ücretsizdir; sohbetlerin ve medyan için\nsınırsız bulut depolama sunar.</string>
+    <string name="Page4Message">Mesajların **şifreleme** ile\nkorunur.</string>
+    <string name="Page5Message">Fotoğraf, video ve büyük dosyaları\n**Cometgram** ile paylaş.</string>
+    <string name="Page6Message">**Cometgram** ile mesajlarına\nbirden fazla cihazdan ulaş.</string>
+    <string name="Page2Title">Hızlı</string>
+    <string name="Page3Title">Ücretsiz</string>
+    <string name="Page4Title">Güvenli</string>
+    <string name="Page5Title">Güçlü</string>
+    <string name="Page6Title">Bulut tabanlı</string>
+    <string name="CometgramQrLoginTitle">QR kodla giriş</string>
+    <string name="CometgramQrLoginSteps">1. Diğer telefonundaki **Telegram**\'ı aç\n2. **Ayarlar > Cihazlar > Masaüstü cihaz bağla**\'ya git\n3. Kamerayı bu koda tut</string>
+    <string name="CometgramQrLoginWaiting">Kodun okutulması bekleniyor…</string>
+    <string name="CometgramQrLoginConfirming">Onaylanıyor…</string>
+    <string name="CometgramQrLoginButton">QR kodla giriş yap</string>
+    <string name="CometgramQrLoginWhy">Cometgram, Telegram API\'si üzerine kurulu resmî olmayan bir uygulama; bu yüzden Telegram giriş kodunu göndermeyebilir. En güvenilir yol, başka bir cihazdaki **Telegram** uygulamasıyla QR kodu okutarak giriş yapmak.</string>
+    <string name="CometgramSentAppCodeWithPhone">%1$s için kodu diğer cihazındaki resmî **Telegram** uygulamasına, **Telegram** adlı sohbete gönderdik. Kodu kopyalayıp buraya dönerek gir.\n\nKod gelmedi mi? QR kodla giriş yap.</string>
+</resources>

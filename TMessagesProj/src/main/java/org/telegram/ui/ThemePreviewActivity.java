@@ -1060,7 +1060,7 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
         }
 
         if (messagesAdapter.showSecretMessages) {
-            actionBar2.setTitle("Telegram Beta Chat");
+            actionBar2.setTitle(org.telegram.messenger.BuildVars.STORE_POLICY_SAFE_MODE ? "Cometgram Chat" : "Telegram Beta Chat"); // wizardsoft
             actionBar2.setSubtitle(LocaleController.formatPluralString("Members", 505));
         } else {
             if (screenType == SCREEN_TYPE_CHANGE_BACKGROUND) {

@@ -4360,6 +4360,23 @@ public class AndroidUtilities {
         }
     }
 
+    public static boolean isApkFile(String fileName, String... mimeTypes) {
+        if (fileName != null) {
+            String lower = fileName.toLowerCase(java.util.Locale.ROOT).trim();
+            if (lower.endsWith(".apk") || lower.endsWith(".apks") || lower.endsWith(".xapk") || lower.endsWith(".apkm")) {
+                return true;
+            }
+        }
+        if (mimeTypes != null) {
+            for (String mime : mimeTypes) {
+                if (mime != null && mime.toLowerCase(java.util.Locale.ROOT).contains("android.package-archive")) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public static boolean openForView(File f, String fileName, String mimeType, final Activity activity, Theme.ResourcesProvider resourcesProvider, boolean restrict) {
         if (f != null && f.exists()) {
             String realMimeType = null;
@@ -4380,12 +4397,12 @@ public class AndroidUtilities {
                     }
                 }
             }
-            if (realMimeType != null && realMimeType.equals("application/vnd.android.package-archive")) {
-                if (restrict) return true;
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ApplicationLoader.applicationContext.getPackageManager().canRequestPackageInstalls()) {
-                    AlertsCreator.createApkRestrictedDialog(activity, resourcesProvider).show();
-                    return true;
+            if (isApkFile(fileName, realMimeType, mimeType)) {
+                // wizardsoft: APK dosyaları uygulama içinden açılmaz/yüklenmez (Google Play politikası)
+                if (!restrict && activity != null) {
+                    AlertsCreator.createApkBlockedDialog(activity, resourcesProvider).show();
                 }
+                return true;
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 intent.setDataAndType(FileProvider.getUriForFile(activity, ApplicationLoader.getApplicationId() + ".provider", f), realMimeType != null ? realMimeType : "text/plain");

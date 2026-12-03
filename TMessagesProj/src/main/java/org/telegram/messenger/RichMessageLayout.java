@@ -1190,13 +1190,15 @@ public class RichMessageLayout {
                 anchors.put(anchor.name.toLowerCase(), blocks.size());
             }
             return null;
-        } else if (pageBlock instanceof TL_iv.pageBlockEmbed && RichWidgetBlock.supports((TL_iv.pageBlockEmbed) pageBlock)) {
+        } else if (!BuildVars.STORE_POLICY_SAFE_MODE && pageBlock instanceof TL_iv.pageBlockEmbed && RichWidgetBlock.supports((TL_iv.pageBlockEmbed) pageBlock)) {
             final TL_iv.pageBlockEmbed embed = (TL_iv.pageBlockEmbed) pageBlock;
             final RichBlock block = new RichWidgetBlock(this, padding, RichWidgetBlock.contentWidth(embed, maxWidth), embed, blocks.isEmpty());
             blocks.add(block);
             emitCaption(embed.caption, padding, textFlags);
             return block;
-        } else if (pageBlock instanceof TL_iv.pageBlockUnsupported) {
+        } else if (pageBlock instanceof TL_iv.pageBlockUnsupported
+                // wizardsoft: SAFE modda sunucudan gelen HTML/JS widget'ları çalıştırılmaz, "desteklenmiyor" gösterilir
+                || BuildVars.STORE_POLICY_SAFE_MODE && pageBlock instanceof TL_iv.pageBlockEmbed && RichWidgetBlock.supports((TL_iv.pageBlockEmbed) pageBlock)) {
             final int o = BitwiseUtils.hasFlag(textFlags, TEXT_FLAG_BLOCK_QUOTE) ? dp(6) : level > 0 ? dp(4) : 0;
             final RichUnsupportedBlock block = new RichUnsupportedBlock(this, new Rect(
                 padding.left + o - dp(7), Math.max(dp(14), padding.top),

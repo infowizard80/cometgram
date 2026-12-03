@@ -1,46 +1,48 @@
-## Telegram messenger for Android
+## Cometgram for Android
 
-[Telegram](https://telegram.org) is a messaging app with a focus on speed and security. It’s superfast, simple and free.
-This repo contains the official source code for [Telegram App for Android](https://play.google.com/store/apps/details?id=org.telegram.messenger).
+Cometgram is an **unofficial** messaging app that uses the [Telegram API](https://core.telegram.org/api).
+It is not made by Telegram and is not affiliated with or endorsed by Telegram. Telegram is a trademark of its owner.
 
-## Creating your Telegram Application
+Google Play: [com.russiatelegram](https://play.google.com/store/apps/details?id=com.russiatelegram) ·
+Privacy policy: https://infowizard80.github.io/cometgram/privacy/
 
-We welcome all developers to use our API and source code to create applications on our platform.
-There are several things we require from **all developers** for the moment.
+This repository contains the complete source code of Cometgram, published under the
+[GNU General Public License v2.0](LICENSE). It is based on the official open-source
+[Telegram for Android](https://github.com/DrKLO/Telegram) app, version 13.3.1 (upstream commit
+`5fc363d`). All Cometgram changes are in the commit(s) on top of that upstream commit.
 
-1. [**Obtain your own api_id**](https://core.telegram.org/api/obtaining_api_id) for your application.
-2. Please **do not** use the name Telegram for your app — or make sure your users understand that it is unofficial.
-3. Kindly **do not** use our standard logo (white paper plane in a blue circle) as your app's logo.
-3. Please study our [**security guidelines**](https://core.telegram.org/mtproto/security_guidelines) and take good care of your users' data and privacy.
-4. Please remember to publish **your** code too in order to comply with the licences.
+### Main changes compared with upstream
+- New name, icon, colours and texts (Cometgram); package name `com.russiatelegram`.
+- Google Play policy compliance: no `REQUEST_INSTALL_PACKAGES`, no in-app APK opening or installing,
+  no self-update, no `READ_CALL_LOG`, non-Play build flavours disabled.
+- In-app purchases (Telegram Premium/Stars), TON wallet features and TON dice disabled
+  (`BuildVars.STORE_POLICY_SAFE_MODE`).
+- Sign in with a QR code (`CometgramQrLogin`), clear explanation before the contacts permission.
+- Turkish translation of the Cometgram texts.
 
-### API, Protocol documentation
+### Building your own app from this code
+Please follow Telegram's rules for API developers (https://core.telegram.org/api/terms):
+1. **Obtain your own `api_id`** at https://my.telegram.org. Do not use Cometgram's or Telegram's.
+2. Do not call your app "Telegram" (unless it is clearly marked as unofficial) and do not use the
+   Telegram logo or the Cometgram logo.
+3. Publish your own source code too, as the licence requires.
 
-Telegram API manuals: https://core.telegram.org/api
-
-MTproto protocol manuals: https://core.telegram.org/mtproto
-
-### Compilation Guide
-
-**Note**: In order to support [reproducible builds](https://core.telegram.org/reproducible-builds), this repo contains dummy release.keystore,  google-services.json and filled variables inside BuildVars.java. Before publishing your own APKs please make sure to replace all these files with your own.
-
-You will require Android Studio 2025.1.4, Android NDK 27.2.12479018 and Android SDK 36.
-
-1. Clone the Telegram source code with its submodules:
-   ```bash
-   git clone --recursive --shallow-submodules https://github.com/DrKLO/Telegram.git Telegram
+Build steps (Android Studio, NDK 27.2.12479018, SDK 36):
+1. Clone the upstream submodules: `git submodule update --init --recursive --depth=1`.
+2. Create `local.properties` in the project root with:
    ```
-   In case you forgot the `--recursive` flag, change to the `Telegram` directory and run:
-   ```bash
-   git submodule init && git submodule update --init --recursive --depth=1
+   TG_APP_ID=<your api_id>
+   TG_APP_HASH=<your api_hash>
+   COMETGRAM_STORE_FILE=<path to your keystore>
+   COMETGRAM_STORE_PASSWORD=...
+   COMETGRAM_KEY_ALIAS=...
+   COMETGRAM_KEY_PASSWORD=...
    ```
-2. Copy your release.keystore into TMessagesProj/config
-3. Fill out RELEASE_KEY_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_STORE_PASSWORD in gradle.properties to access your  release.keystore
-4.  Go to https://console.firebase.google.com/, create two android apps with application IDs org.telegram.messenger and org.telegram.messenger.beta, turn on firebase messaging and download google-services.json, which should be copied to the same folder as TMessagesProj.
-5. Open the project in the Studio (note that it should be opened, NOT imported).
-6. Fill out values in TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java – there’s a link for each of the variables showing where and which data to obtain.
-7. You are ready to compile Telegram.
+   The build stops if `TG_APP_ID` / `TG_APP_HASH` are missing; there is no fallback to another api_id.
+3. Create your own Firebase project and put your `google-services.json` into `TMessagesProj_App/`
+   (the file in this repository is the upstream sample and will not work for your package name).
+4. Change the package name (`APP_PACKAGE` in `gradle.properties`) to your own.
+5. Build the `afatDebug` variant for testing, or `bundleAfatRelease` for an app bundle.
 
-### Localization
-
-We moved all translations to https://translations.telegram.org/en/android/. Please use it.
+### Contact
+oyunhastasi421@gmail.com

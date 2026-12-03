@@ -136,7 +136,7 @@ public class AppGlobalConfig {
 
     public final ConfigStringSet botAllowedSuffixes = ofStringSet("bot_allowed_suffixes", Collections.singleton("bot"));
 
-    public final ConfigBoolean walletAvailable = ofBoolean("wallet_available", BuildVars.DEBUG_VERSION);
+    public final ConfigBoolean walletAvailable = ofBoolean("wallet_available", BuildVars.DEBUG_VERSION).forceOff(BuildVars.STORE_POLICY_SAFE_MODE);
     public final ConfigBoolean walletPaidMessageRecipientMessageAmountCheck = ofBoolean("wallet_paid_message_recipient_message_amount_check", true);
     public final ConfigLong walletTransferMinNanos = ofLong("wallet_transfer_min_nanos", 100_000_000);
     public final ConfigLong walletGaslessMinNanos = ofLong("wallet_gasless_min_nanos", 100_000_000);
@@ -515,8 +515,16 @@ public class AppGlobalConfig {
             this.handler = new Internal(name, defaultValue);
         }
 
+        private boolean forcedOff;
+
         public boolean get() {
-            return handler.value;
+            return !forcedOff && handler.value;
+        }
+
+        // wizardsoft: sunucu ne derse desin bu özelliği kapalı tut
+        private ConfigBoolean forceOff(boolean off) {
+            this.forcedOff = off;
+            return this;
         }
 
         private static class Internal implements ConfigInternal {

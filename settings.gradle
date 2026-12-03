@@ -1,9 +1,13 @@
 include ':TMessagesProj'
 include ':TMessagesProj_App'
-include ':TMessagesProj_AppHuawei'
-include ':TMessagesProj_AppHockeyApp'
-include ':TMessagesProj_AppStandalone'
-include ':TMessagesProj_AppTests'
+// wizardsoft: Play dışı/test modülü kullanılmıyor
+// include ':TMessagesProj_AppHuawei'
+// wizardsoft: Play dışı/test modülü kullanılmıyor
+// include ':TMessagesProj_AppHockeyApp'
+// wizardsoft: Play dışı/test modülü kullanılmıyor
+// include ':TMessagesProj_AppStandalone'
+// wizardsoft: Play dışı/test modülü kullanılmıyor
+// include ':TMessagesProj_AppTests'
 include ':jlatexmath'
 project(':jlatexmath').projectDir = file('TMessagesProj/lib/jlatexmath/jlatexmath')
 

@@ -90,6 +90,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DialogObject;
@@ -2812,6 +2813,17 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                     }
                     if (Build.VERSION.SDK_INT >= 23 && plainTextEnabled) {
                         if (getContext().checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                            if (BuildVars.STORE_POLICY_SAFE_MODE) {
+                                // wizardsoft: izin verilince kişiler eşitlenir, bu yüzden önce açıklama ve onay
+                                final Activity act = AndroidUtilities.findActivity(getContext());
+                                if (act == null) return;
+                                AlertsCreator.createContactsPermissionDialog(act, param -> {
+                                    if (param != 0) {
+                                        act.requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, BasePermissionsActivity.REQUEST_CODE_ATTACH_CONTACT);
+                                    }
+                                }).show();
+                                return;
+                            }
                             AndroidUtilities.findActivity(getContext()).requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, BasePermissionsActivity.REQUEST_CODE_ATTACH_CONTACT);
                             return;
                         }

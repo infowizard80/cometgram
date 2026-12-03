@@ -9,6 +9,12 @@ import org.telegram.messenger.R;
 
 public class LauncherIconController {
     public static void tryFixLauncherIconIfNeeded() {
+        if (org.telegram.messenger.BuildVars.STORE_POLICY_SAFE_MODE) { // wizardsoft: only the Cometgram icon
+            if (!isEnabled(LauncherIcon.DEFAULT)) {
+                setIcon(LauncherIcon.DEFAULT);
+            }
+            return;
+        }
         for (LauncherIcon icon : LauncherIcon.values()) {
             if (isEnabled(icon)) {
                 return;

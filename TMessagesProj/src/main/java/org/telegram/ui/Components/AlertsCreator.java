@@ -324,19 +324,11 @@ public class AlertsCreator {
                 .create();
     }
 
-    @RequiresApi(api = Build.VERSION_CODES.O)
-    public static Dialog createApkRestrictedDialog(Context ctx, Theme.ResourcesProvider resourcesProvider) {
+    public static Dialog createApkBlockedDialog(Context ctx, Theme.ResourcesProvider resourcesProvider) {
+        // wizardsoft: APK dosyaları bu uygulamadan açılamaz/yüklenemez
         return new AlertDialog.Builder(ctx, resourcesProvider)
-                .setMessage(LocaleController.getString(R.string.ApkRestricted))
-                .setTopAnimation(R.raw.permission_request_apk, PERMISSIONS_REQUEST_TOP_ICON_SIZE, false, Theme.getColor(Theme.key_dialogTopBackground)).setTopBackgroundColorKey(Theme.key_dialogTopBackground, null)
-                .setPositiveButton(LocaleController.getString(R.string.PermissionOpenSettings), (dialogInterface, i) -> {
-                    try {
-                        ctx.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.getPackageName())));
-                    } catch (Exception e) {
-                        FileLog.e(e);
-                    }
-                })
-                .setNegativeButton(LocaleController.getString(R.string.ContactsPermissionAlertNotNow), null)
+                .setMessage(LocaleController.getString(R.string.ApkBlockedInApp))
+                .setPositiveButton(LocaleController.getString(R.string.OK), null)
                 .create();
     }
 
@@ -7392,7 +7384,8 @@ public class AlertsCreator {
     public static AlertDialog.Builder createContactsPermissionDialog(Activity parentActivity, MessagesStorage.IntCallback callback) {
         AlertDialog.Builder builder = new AlertDialog.Builder(parentActivity);
         builder.setTopAnimation(R.raw.permission_request_contacts, PERMISSIONS_REQUEST_TOP_ICON_SIZE, false, Theme.getColor(Theme.key_dialogTopBackground)); builder.setTopBackgroundColorKey(Theme.key_dialogTopBackground, null);
-        builder.setMessage(replaceTags(LocaleController.getString(R.string.ContactsPermissionAlert)));
+        // wizardsoft: Google Play kullanıcı verisi politikası – hangi verinin nereye yüklendiğini açıkça söyleyen onay metni
+        builder.setMessage(replaceTags(LocaleController.getString(BuildVars.STORE_POLICY_SAFE_MODE ? R.string.CometgramContactsDisclosure : R.string.ContactsPermissionAlert)));
         builder.setPositiveButton(LocaleController.getString(R.string.ContactsPermissionAlertContinue), (dialog, which) -> callback.run(1));
         builder.setNegativeButton(LocaleController.getString(R.string.ContactsPermissionAlertNotNow), (dialog, which) -> callback.run(0));
         return builder;

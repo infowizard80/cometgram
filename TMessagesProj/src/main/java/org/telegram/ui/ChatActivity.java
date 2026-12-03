@@ -42616,7 +42616,7 @@ public class ChatActivity extends BaseFragment implements
                     });
                 };
 
-                if (message.isStakeableDice()) {
+                if (message.isStakeableDice() && !BuildVars.STORE_POLICY_SAFE_MODE) {
                     getMessagesController().loadStakeDiceInfo(available -> {
                         if (available) {
                             StakedDiceSheet.showStakeToast(ChatActivity.this, message.getDiceValue(), message.getStakedDiceAmount(), stake -> {

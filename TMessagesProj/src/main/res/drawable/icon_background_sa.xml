@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- wizardsoft: Cometgram icon background -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient
-        android:type="linear"
-        android:angle="90"
-        android:startColor="#289AD1"
-        android:endColor="#38AEEB" />
+    <gradient android:type="linear" android:angle="315" android:startColor="#2563EB" android:endColor="#4338CA" />
 </shape>

@@ -841,6 +841,10 @@ public class ConnectionsManager extends BaseController {
                     FileLog.d("java received " + message);
                 }
                 KeepAliveJob.finishJob();
+                // wizardsoft: QR ile giriş – kod başka bir cihazda okutuldu
+                if (message instanceof TLRPC.TL_updateShort && ((TLRPC.TL_updateShort) message).update instanceof org.telegram.tgnet.tl.TL_update.TL_updateLoginToken) {
+                    AndroidUtilities.runOnUIThread(() -> org.telegram.ui.Components.CometgramQrLogin.onLoginTokenUpdate(currentAccount));
+                }
                 Utilities.stageQueue.postRunnable(() -> AccountInstance.getInstance(currentAccount).getMessagesController().processUpdates((TLRPC.Updates) message, false));
             } else {
                 if (BuildVars.LOGS_ENABLED) {

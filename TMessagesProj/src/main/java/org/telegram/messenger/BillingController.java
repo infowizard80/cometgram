@@ -212,6 +212,10 @@ public class BillingController implements PurchasesUpdatedListener, BillingClien
     }
 
     public void launchBillingFlow(Activity activity, AccountInstance accountInstance, TLRPC.InputStorePaymentPurpose paymentPurpose, List<BillingFlowParams.ProductDetailsParams> productDetails, BillingFlowParams.SubscriptionUpdateParams subscriptionUpdateParams, boolean checkedConsume) {
+        if (BuildVars.STORE_POLICY_SAFE_MODE) {
+            FileLog.d("BillingController.launchBillingFlow blocked: STORE_POLICY_SAFE_MODE");
+            return; // wizardsoft: uygulama içi satın alma kapalı
+        }
         if (!isReady() || activity == null) {
             return;
         }

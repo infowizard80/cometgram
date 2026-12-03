@@ -46,19 +46,52 @@ android {
         localeFilters += ["zz"]
     }
 
+    // wizardsoft: imza bilgileri yalnızca local.properties'te (depoya girmez):
+    //   COMETGRAM_STORE_FILE, COMETGRAM_STORE_PASSWORD, COMETGRAM_KEY_ALIAS, COMETGRAM_KEY_PASSWORD
+    // Varsa hata ayıklama ve mağaza sürümü bizim anahtarla imzalanır. Yoksa hata ayıklama Telegram deposundaki
+    // herkese açık test anahtarıyla imzalanır; mağaza sürümü ise derlenmez.
+    def localProps = new Properties()
+    def localPropsFile = rootProject.file('local.properties')
+    if (localPropsFile.exists()) {
+        localPropsFile.withInputStream { localProps.load(it) }
+    }
+    def ownStoreFile = localProps.getProperty("COMETGRAM_STORE_FILE")
+    def hasOwnKey = ownStoreFile != null && !ownStoreFile.trim().isEmpty()
+
     signingConfigs {
         debug {
-            storeFile file("../TMessagesProj/config/release.keystore")
-            storePassword RELEASE_STORE_PASSWORD
-            keyAlias RELEASE_KEY_ALIAS
-            keyPassword RELEASE_KEY_PASSWORD
+            if (hasOwnKey) {
+                storeFile file(ownStoreFile.trim())
+                storePassword localProps.getProperty("COMETGRAM_STORE_PASSWORD")
+                keyAlias localProps.getProperty("COMETGRAM_KEY_ALIAS")
+                keyPassword localProps.getProperty("COMETGRAM_KEY_PASSWORD")
+            } else {
+                storeFile file("../TMessagesProj/config/release.keystore")
+                storePassword RELEASE_STORE_PASSWORD
+                keyAlias RELEASE_KEY_ALIAS
+                keyPassword RELEASE_KEY_PASSWORD
+            }
         }
 
         release {
-            storeFile file("../TMessagesProj/config/release.keystore")
-            storePassword RELEASE_STORE_PASSWORD
-            keyAlias RELEASE_KEY_ALIAS
-            keyPassword RELEASE_KEY_PASSWORD
+            if (hasOwnKey) {
+                storeFile file(ownStoreFile.trim())
+                storePassword localProps.getProperty("COMETGRAM_STORE_PASSWORD")
+                keyAlias localProps.getProperty("COMETGRAM_KEY_ALIAS")
+                keyPassword localProps.getProperty("COMETGRAM_KEY_PASSWORD")
+            } else {
+                storeFile file("../TMessagesProj/config/release.keystore")
+                storePassword RELEASE_STORE_PASSWORD
+                keyAlias RELEASE_KEY_ALIAS
+                keyPassword RELEASE_KEY_PASSWORD
+            }
+        }
+    }
+    if (!hasOwnKey) {
+        gradle.taskGraph.whenReady { graph ->
+            if (graph.allTasks.any { it.name.toLowerCase().contains("release") && (it.name.startsWith("bundle") || it.name.startsWith("assemble")) }) {
+                throw new GradleException("Mağaza sürümü için local.properties'e COMETGRAM_STORE_FILE / COMETGRAM_STORE_PASSWORD / COMETGRAM_KEY_ALIAS / COMETGRAM_KEY_PASSWORD ekleyin.")
+            }
         }
     }
 

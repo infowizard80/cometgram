@@ -1760,7 +1760,7 @@ public class Theme {
                 if (isHome(themeAccent)) {
                     themeAccent.isDefault = true;
                 }
-                themeAccent.accentColor = accent[a];
+                themeAccent.accentColor = ThemeColors.brandShift(accent[a]); // wizardsoft: Cometgram rengi
                 themeAccent.parentTheme = this;
                 if (myMessages != null) {
                     themeAccent.myMessagesAccentColor = myMessages[a];
@@ -7705,7 +7705,8 @@ public class Theme {
                                 }
                                 int keyFromString = ThemeColors.stringKeyToInt(key);
                                 if (keyFromString >= 0) {
-                                    stringMap.put(keyFromString, value);
+                                    // wizardsoft: yerleşik temaların (asset) mavileri Cometgram kobaltına kaydırılır
+                                    stringMap.put(keyFromString, assetName != null ? ThemeColors.brandShift(value) : value);
                                 }
                             }
                         }

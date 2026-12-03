@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- wizardsoft: Cometgram monochrome launcher glyph -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M56.80,48.55 L31.72,73.64" android:strokeColor="#FFFFFFFF" android:strokeWidth="5.94" android:strokeLineCap="round" android:strokeAlpha="1.0"/>
+    <path android:pathData="M64.06,54.49 L46.91,71.66" android:strokeColor="#FFFFFFFF" android:strokeWidth="3.30" android:strokeLineCap="round" android:strokeAlpha="0.7"/>
+    <path android:pathData="M51.52,43.27 L38.98,55.81" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.64" android:strokeLineCap="round" android:strokeAlpha="0.55"/>
+    <path android:pathData="M63.41 31.40 C64.75 39.25 66.77 41.27 74.62 42.62 C66.77 43.96 64.75 45.98 63.41 53.84 C62.06 45.98 60.04 43.96 52.19 42.62 C60.04 41.27 62.06 39.25 63.41 31.40 Z" android:fillColor="#FFFFFFFF"/>
+    <path android:pathData="M75.94 55.82 C76.34 58.12 76.93 58.72 79.24 59.12 C76.93 59.51 76.34 60.11 75.94 62.41 C75.55 60.11 74.95 59.51 72.64 59.12 C74.95 58.72 75.55 58.12 75.94 55.82 Z" android:fillColor="#FFFFFFFF"/>
+</vector>

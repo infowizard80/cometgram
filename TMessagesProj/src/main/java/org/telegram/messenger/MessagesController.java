@@ -740,13 +740,13 @@ public class MessagesController extends BaseController implements NotificationCe
     public boolean starsLocked;
 
     public boolean starsPurchaseAvailable() {
-        return !starsLocked;
+        return !starsLocked && !BuildVars.STORE_POLICY_SAFE_MODE;
     }
     public boolean premiumFeaturesBlocked() {
-        return premiumLocked && !getUserConfig().isPremium();
+        return (premiumLocked || BuildVars.STORE_POLICY_SAFE_MODE) && !getUserConfig().isPremium();
     }
     public boolean premiumPurchaseBlocked() {
-        return premiumLocked;
+        return premiumLocked || BuildVars.STORE_POLICY_SAFE_MODE;
     }
 
     public List<String> directPaymentsCurrency = new ArrayList<>();

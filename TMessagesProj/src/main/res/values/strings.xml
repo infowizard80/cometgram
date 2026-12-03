@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="AppName">Telegram</string>
-    <string name="AppNameBeta">Telegram Beta</string>
+    <string name="AppName">Cometgram</string>
+    <string name="AppNameBeta">Cometgram Beta</string>
     <string name="LanguageName">English</string>
     <string name="English">English</string>
     <string name="LanguageNameInEnglish">English</string>
@@ -1572,6 +1572,7 @@
     <string name="ChatTagAdmin">Admin</string>
     <string name="ChatTagOwner">Owner</string>
     <string name="ApkRestricted">APK installation is restricted for this app. You can enable this in system settings.</string>
+    <string name="ApkBlockedInApp">For your security, APK files can\'t be opened or installed from this app. Please install apps only from Google Play.</string>
     <string name="UnreadMessages">Unread Messages</string>
     <string name="SearchStickersHint">Search sticker sets</string>
     <string name="SearchTrendingStickersHint">Search trending stickers</string>
@@ -4218,18 +4219,18 @@
     <string name="ViewMessageStatistic">Message Statistic</string>
     <string name="ViewMessage">Open Message</string>
     <!--Intro view-->
-    <string name="Page1Title">Telegram</string>
+    <string name="Page1Title">Cometgram</string>
     <string name="Page2Title">Fast</string>
     <string name="Page3Title">Free</string>
     <string name="Page4Title">Secure</string>
     <string name="Page5Title">Powerful</string>
     <string name="Page6Title">Cloud-Based</string>
-    <string name="Page1Message">The world\'s **fastest** messaging app.\nIt is **free** and **secure**.</string>
-    <string name="Page2Message">**Telegram** delivers messages faster than\nany other application.</string>
-    <string name="Page3Message">**Telegram** provides free unlimited cloud storage for chats and media.</string>
-    <string name="Page4Message">**Telegram** keeps your messages safe\nfrom hacker attacks.</string>
-    <string name="Page5Message">**Telegram** has no limits on\nthe size of your media and chats.</string>
-    <string name="Page6Message">**Telegram** lets you access your messages\nfrom multiple devices.</string>
+    <string name="Page1Message">Unofficial messenger powered by the Telegram API.\n**Fast** and **secure**.</string>
+    <string name="Page2Message">**Cometgram** delivers your messages\nquickly and reliably.</string>
+    <string name="Page3Message">**Cometgram** is free to use, with unlimited\ncloud storage for chats and media.</string>
+    <string name="Page4Message">Your messages are protected\nwith **encryption**.</string>
+    <string name="Page5Message">Share photos, videos and large files\nwith **Cometgram**.</string>
+    <string name="Page6Message">**Cometgram** lets you access your messages\nfrom multiple devices.</string>
     <string name="StartMessaging">Start Messaging</string>
     <!-- VoIP -->
     <string name="AccountSettings">Account Settings</string>
@@ -11942,4 +11943,12 @@
     <string name="SpeechToTextLiveCaptions">Live Captions</string>
     <string name="SpeechToTextLiveCaptionsOn">Enabled</string>
     <string name="SpeechToTextLiveCaptionsOff">Disabled</string>
+    <string name="CometgramContactsDisclosure">**Cometgram** needs access to your contacts to show you which of your friends are on Telegram.\n\nThe names and phone numbers in your contacts will be uploaded to Telegram\'s encrypted cloud servers and kept in sync, so you can reach them on all your devices.\n\nYou can turn off contact sync and delete synced contacts at any time in Settings > Privacy and Security.</string>
+    <string name="CometgramQrLoginTitle">Log in with QR code</string>
+    <string name="CometgramQrLoginSteps">1. Open **Telegram** on your other phone\n2. Go to **Settings > Devices > Link Desktop Device**\n3. Point the camera at this code</string>
+    <string name="CometgramQrLoginWaiting">Waiting for the code to be scanned…</string>
+    <string name="CometgramQrLoginConfirming">Confirming…</string>
+    <string name="CometgramQrLoginButton">Log in with QR code</string>
+    <string name="CometgramQrLoginWhy">Cometgram is an unofficial app built on the Telegram API, so Telegram may not send login codes to it. Logging in with a QR code from the **Telegram** app on another device is the most reliable way.</string>
+    <string name="CometgramSentAppCodeWithPhone">We\'ve sent the code for %1$s to the official **Telegram** app on your other device, in the chat named **Telegram**. Copy it and come back here to enter it.\n\nNo code? Log in with a QR code instead.</string>
 </resources>

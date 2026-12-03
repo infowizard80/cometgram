@@ -128,6 +128,9 @@ public class TONIntroActivity extends GradientHeaderActivity implements Notifica
 
     @Override
     public boolean onFragmentCreate() {
+        if (BuildVars.STORE_POLICY_SAFE_MODE) {
+            return false; // wizardsoft: TON özellikleri kapalı
+        }
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starOptionsLoaded);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starBalanceUpdated);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starTransactionsLoaded);
@@ -816,6 +819,9 @@ public class TONIntroActivity extends GradientHeaderActivity implements Notifica
 
         @Override
         public void show() {
+            if (BuildVars.STORE_POLICY_SAFE_MODE) {
+                return; // wizardsoft: TON satın alma/yükleme kapalı
+            }
             AmountUtils.Amount balance = StarsController.getTonInstance(currentAccount).getBalanceAmount();
             if (balance.asNano() >= requiredAmount.asNano()) {
                 if (whenPurchased != null) {

@@ -928,7 +928,36 @@ public class ThemeColors {
         defaultColors[key_telegram_color] = TELEGRAM_COLOR;
         defaultColors[key_telegram_color_text] = TELEGRAM_COLOR_TEXT;
 
+        for (int i = 0; i < defaultColors.length; i++) {
+            defaultColors[i] = brandShift(defaultColors[i]);
+        }
         return defaultColors;
+    }
+
+    /**
+     * wizardsoft: Cometgram marka rengi. Telegram'ın gök mavisi tonlarını (yaklaşık 205°) logodaki kobalta
+     * (#2563EB, yaklaşık 221°) kaydırır. Yalnızca belirgin, yeterince parlak mavilere dokunur; griler, koyu arka planlar,
+     * açık pastel zeminler ve diğer renkler (yeşil, kırmızı vb.) değişmez. Kenarlarda yumuşak geçiş vardır.
+     */
+    public static int brandShift(int color) {
+        if (!org.telegram.messenger.BuildVars.STORE_POLICY_SAFE_MODE) {
+            return color;
+        }
+        final int alpha = color >>> 24;
+        if (alpha == 0) {
+            return color;
+        }
+        final float[] hsv = new float[3];
+        android.graphics.Color.colorToHSV(color, hsv);
+        final float h = hsv[0], s = hsv[1], v = hsv[2];
+        if (h < 185f || h > 222f || s < 0.2f || v < 0.45f) {
+            return color;
+        }
+        final float wh = h < 193f ? (h - 185f) / 8f : (h > 213f ? (222f - h) / 9f : 1f);
+        final float ws = s < 0.35f ? (s - 0.2f) / 0.15f : 1f;
+        final float wv = v < 0.55f ? (v - 0.45f) / 0.1f : 1f;
+        hsv[0] = h + 16f * wh * ws * wv;
+        return android.graphics.Color.HSVToColor(alpha, hsv);
     }
 
     public static SparseArray<String> createColorKeysMap() {

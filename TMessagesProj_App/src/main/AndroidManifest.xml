@@ -3,7 +3,16 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:installLocation="auto">
 
+    <!-- wizardsoft: Google Play "Device and Network Abuse" uyumu – uygulama APK yükleyemez -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <!-- wizardsoft: Google Play SMS ve Arama Kaydı politikası – arama kaydı okunmaz -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" tools:node="remove" />
+
     <application android:name="org.telegram.messenger.ApplicationLoaderImpl" tools:replace="name">
+        <!-- wizardsoft: INSTALL_PACKAGES izniyle korunan eski INSTALL_REFERRER alıcısı pakete girmesin -->
+        <receiver android:name="org.telegram.messenger.RefererReceiver" tools:node="remove" />
+        <!-- wizardsoft: geliştirici test ekranı (dışa açık), mağaza sürümünde gerekmez -->
+        <activity android:name="org.telegram.ui.WidgetConformanceActivity" tools:node="remove" />
         <service
             android:name="org.telegram.messenger.GoogleVoiceClientService"
             android:exported="true"
