@@ -1681,8 +1681,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
     }
 
     private boolean pendingSwitchingAccount;
+    // wizardsoft: anonim istatistik icin giris yontemi ("code" | "qr")
+    private String cometgramLoginMethod = "code";
 
     private void onAuthSuccess(TLRPC.TL_auth_authorization res, boolean afterSignup) {
+        org.telegram.messenger.CometgramAnalytics.logLogin(cometgramLoginMethod, true);
         MessagesController.getInstance(currentAccount).cleanup();
         ConnectionsManager.getInstance(currentAccount).setUserId(res.user.id);
         UserConfig.getInstance(currentAccount).clearConfig();
@@ -3646,11 +3649,14 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         private Runnable cancelQrLogin;
         private void requestQrLogin() {
             if (activityMode != MODE_LOGIN || cancelQrLogin != null || getParentActivity() == null) return;
+            org.telegram.messenger.CometgramAnalytics.logQrStart();
             cancelQrLogin = org.telegram.ui.Components.CometgramQrLogin.show(getParentActivity(), currentAccount, (userId, authObject, err) -> {
                 cancelQrLogin = null;
                 if ("CANCELLED".equals(err)) {
+                    cometgramLoginMethod = "code";
                     return;
                 }
+                cometgramLoginMethod = "qr";
                 if (userId != 0 && getParentActivity() instanceof LaunchActivity) {
                     for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
                         UserConfig userConfig = UserConfig.getInstance(a);
@@ -3671,6 +3677,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     requestPassword();
                     return;
                 } else if (err != null) {
+                    org.telegram.messenger.CometgramAnalytics.logLogin("qr", false);
                     needShowAlert(getString(R.string.AppName), getString(R.string.ErrorOccurred) + "\n" + err);
                     return;
                 }

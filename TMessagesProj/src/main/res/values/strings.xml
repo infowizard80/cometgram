@@ -11951,4 +11951,6 @@
     <string name="CometgramQrLoginButton">Log in with QR code</string>
     <string name="CometgramQrLoginWhy">Cometgram is an unofficial app built on the Telegram API, so Telegram may not send login codes to it. Logging in with a QR code from the **Telegram** app on another device is the most reliable way.</string>
     <string name="CometgramSentAppCodeWithPhone">We\'ve sent the code for %1$s to the official **Telegram** app on your other device, in the chat named **Telegram**. Copy it and come back here to enter it.\n\nNo code? Log in with a QR code instead.</string>
+    <string name="CometgramAnalytics">Anonymous usage statistics</string>
+    <string name="CometgramAnalyticsInfo">Sends anonymous usage data (app opens, country, device type) to Google Analytics to help improve Cometgram. Your messages, contacts, phone number and files are never sent.</string>
 </resources>

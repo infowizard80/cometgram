@@ -23,4 +23,6 @@
     <string name="CometgramQrLoginButton">QR kodla giriş yap</string>
     <string name="CometgramQrLoginWhy">Cometgram, Telegram API\'si üzerine kurulu resmî olmayan bir uygulama; bu yüzden Telegram giriş kodunu göndermeyebilir. En güvenilir yol, başka bir cihazdaki **Telegram** uygulamasıyla QR kodu okutarak giriş yapmak.</string>
     <string name="CometgramSentAppCodeWithPhone">%1$s için kodu diğer cihazındaki resmî **Telegram** uygulamasına, **Telegram** adlı sohbete gönderdik. Kodu kopyalayıp buraya dönerek gir.\n\nKod gelmedi mi? QR kodla giriş yap.</string>
+    <string name="CometgramAnalytics">Anonim kullanım istatistikleri</string>
+    <string name="CometgramAnalyticsInfo">Cometgram\'ı geliştirmeye yardımcı olmak için anonim kullanım verilerini (uygulama açılışları, ülke, cihaz türü) Google Analytics\'e gönderir. Mesajlarınız, kişileriniz, telefon numaranız ve dosyalarınız asla gönderilmez.</string>
 </resources>

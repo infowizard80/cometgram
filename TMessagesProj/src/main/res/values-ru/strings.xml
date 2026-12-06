@@ -271,4 +271,6 @@
     <string name="CometgramQrLoginButton">Войти по QR-коду</string>
     <string name="CometgramQrLoginWhy">Cometgram — неофициальное приложение на основе Telegram API, поэтому Telegram может не присылать ему коды входа. Самый надёжный способ — войти по QR-коду через приложение **Telegram** на другом устройстве.</string>
     <string name="CometgramSentAppCodeWithPhone">Мы отправили код для %1$s в официальное приложение **Telegram** на другом устройстве, в чат **Telegram**. Скопируйте его и вернитесь сюда, чтобы ввести.\n\nКод не пришёл? Войдите по QR-коду.</string>
+    <string name="CometgramAnalytics">Анонимная статистика использования</string>
+    <string name="CometgramAnalyticsInfo">Отправляет анонимные данные об использовании (запуски приложения, страна, тип устройства) в Google Analytics, чтобы улучшать Cometgram. Ваши сообщения, контакты, номер телефона и файлы никогда не отправляются.</string>
 </resources>

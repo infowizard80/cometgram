@@ -55,6 +55,13 @@ android {
     if (localPropsFile.exists()) {
         localPropsFile.withInputStream { localProps.load(it) }
     }
+    // wizardsoft: Google Haritalar anahtarı yalnızca local.properties'te (COMETGRAM_MAPS_API_KEY); manifestlerde ${mapsApiKey}.
+    // Yoksa harita karoları boş kalır ama derleme bozulmaz.
+    def cometgramMapsKey = (localProps.getProperty("COMETGRAM_MAPS_API_KEY") ?: "").trim()
+    if (cometgramMapsKey.isEmpty()) {
+        logger.warn("UYARI: local.properties'te COMETGRAM_MAPS_API_KEY yok; harita karoları yüklenmez.")
+    }
+    defaultConfig.manifestPlaceholders += [mapsApiKey: cometgramMapsKey]
     def ownStoreFile = localProps.getProperty("COMETGRAM_STORE_FILE")
     def hasOwnKey = ownStoreFile != null && !ownStoreFile.trim().isEmpty()
 
