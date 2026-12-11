@@ -74,7 +74,36 @@ public class VoIPHelper {
 
 	private static final int VOIP_SUPPORT_ID = 4244000;
 
+	// wizardsoft: arama onayı (kazara aramayı önler). Onaydan sonra izin akışı aynı çağrıyı yeniden yapabilir; bu yüzden onay,
+	// arama gerçekten başlayana (initiateCall) ya da 60 sn dolana kadar aynı kişi için geçerli sayılır.
+	private static long cgConfirmedUserId;
+	private static long cgConfirmedAt;
+
+	private static void cgAskBeforeCall(final TLRPC.User user, final boolean videoCall, final boolean canVideoCall, final Activity activity, final TLRPC.UserFull userFull, final AccountInstance accountInstance) {
+		final String name = org.telegram.messenger.UserObject.getUserName(user);
+		final String label = LocaleController.getString(videoCall ? R.string.VideoCall : R.string.Call);
+		final AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+		builder.setTitle(label);
+		builder.setMessage(String.format(java.util.Locale.getDefault(), LocaleController.getString(videoCall ? R.string.CometgramCallConfirmVideo : R.string.CometgramCallConfirmVoice), name));
+		builder.setPositiveButton(label, (dialog, which) -> {
+			cgConfirmedUserId = user.id;
+			cgConfirmedAt = SystemClock.elapsedRealtime();
+			startCall(user, videoCall, canVideoCall, activity, userFull, accountInstance);
+		});
+		builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+		try {
+			builder.show();
+		} catch (Exception e) {
+			FileLog.e(e);
+		}
+	}
+
 	public static void startCall(TLRPC.User user, boolean videoCall, boolean canVideoCall, final Activity activity, TLRPC.UserFull userFull, AccountInstance accountInstance) {
+		if (user != null && activity != null && org.telegram.messenger.CometgramSettings.confirmCall()
+				&& !(cgConfirmedUserId == user.id && SystemClock.elapsedRealtime() - cgConfirmedAt < 60000)) {
+			cgAskBeforeCall(user, videoCall, canVideoCall, activity, userFull, accountInstance);
+			return;
+		}
 		if (accountInstance == null ? MessagesController.getInstance(UserConfig.selectedAccount).isFrozen() : accountInstance.getMessagesController().isFrozen()) {
 			AccountFrozenAlert.show(accountInstance == null ? UserConfig.selectedAccount : accountInstance.getCurrentAccount());
 			return;
@@ -156,6 +185,9 @@ public class VoIPHelper {
 	private static void initiateCall(TLRPC.User user, TLRPC.Chat chat, String hash, boolean videoCall, boolean canVideoCall, boolean createCall, Boolean checkJoiner, final Activity activity, BaseFragment fragment, AccountInstance accountInstance) {
 		if (activity == null || user == null && chat == null) {
 			return;
+		}
+		if (user != null) {
+			cgConfirmedUserId = 0; // wizardsoft: onay tüketildi, arama başlıyor
 		}
 		VoIPService voIPService = VoIPService.getSharedInstance();
 		if (voIPService != null) {

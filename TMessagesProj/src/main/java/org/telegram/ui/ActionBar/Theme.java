@@ -7706,7 +7706,11 @@ public class Theme {
                                 int keyFromString = ThemeColors.stringKeyToInt(key);
                                 if (keyFromString >= 0) {
                                     // wizardsoft: yerleşik temaların (asset) mavileri Cometgram kobaltına kaydırılır
-                                    stringMap.put(keyFromString, assetName != null ? ThemeColors.brandShift(value) : value);
+                                    int themedValue = assetName != null ? ThemeColors.brandShift(value) : value;
+                                    if ("night.attheme".equals(assetName)) { // wizardsoft: AMOLED (saf siyah)
+                                        themedValue = org.telegram.messenger.CometgramSettings.amoledColor(key, themedValue);
+                                    }
+                                    stringMap.put(keyFromString, themedValue);
                                 }
                             }
                         }

@@ -750,6 +750,8 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
     private RLottieImageView optionsSearchImageView;
     private ActionBarMenuItem forwardItem;
     private ActionBarMenuItem gotoItem;
+    private ActionBarMenuItem cgSelectAllItem; // wizardsoft: B10
+    private ActionBarMenuItem cgSaveItem; // wizardsoft: B56
     private ActionBarMenuItem pinItem;
     private ActionBarMenuItem unpinItem;
     private int searchItemState;
@@ -1602,6 +1604,8 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
     private final static int forward = 100;
     private final static int delete = 101;
     private final static int gotochat = 102;
+    private final static int cgSelectAll = 190; // wizardsoft: B10 "Tümünü seç"
+    private final static int cgSave = 191; // wizardsoft: B56 "Cihaza kaydet"
     private final static int pin = 103;
     private final static int unpin = 104;
 
@@ -2015,6 +2019,10 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         actionModeLayout.addView(selectedMessagesCountTextView, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1.0f, 18, 0, 0, 0));
         actionModeViews.add(selectedMessagesCountTextView);
 
+        cgSelectAllItem = createActionModeItem(context, cgSelectAll, R.drawable.msg_select, getString(R.string.CometgramSelectAll)); // wizardsoft: B10
+        cgSelectAllItem.setVisibility(View.GONE);
+        cgSaveItem = createActionModeItem(context, cgSave, R.drawable.msg_download, getString(R.string.CometgramSaveSelected)); // wizardsoft: B56
+        cgSaveItem.setVisibility(View.GONE);
         if (!DialogObject.isEncryptedDialog(dialog_id)) {
             if (!isStoriesView()) {
                 gotoItem = createActionModeItem(context, gotochat, R.drawable.msg_message, getString(R.string.AccDescrGoToMessage));
@@ -5000,6 +5008,14 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
     }
 
     public void onActionBarItemClick(View v, int id) {
+        if (id == cgSelectAll) { // wizardsoft: B10
+            cgSelectAllLoaded();
+            return;
+        }
+        if (id == cgSave) { // wizardsoft: B56
+            cgSaveSelected();
+            return;
+        }
         if (id == delete) {
             if (isAnyStoryPageType(getSelectedTab()) || getSelectedTab() == TAB_BOT_PREVIEWS) {
                 if (selectedFiles[0] != null) {
@@ -12758,8 +12774,204 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         }
     }
 
+
+    /** wizardsoft: B56 - toplu kaydetme yalnız belge tabanlı sekmelerde (dosya, sesli mesaj, müzik) ve arama dışında çalışır. */
+    private boolean cgSupportsSave(int tab) {
+        if (searching || searchWas || isStoriesView()) {
+            return false;
+        }
+        return tab == TAB_PHOTOVIDEO || tab == TAB_FILES || tab == TAB_VOICE || tab == TAB_AUDIO;
+    }
+
+    /** Korumalı içerikte (iletme/kaydetme yasağı) kaydet düğmesi hiç gösterilmez; Telegram'ın kısıtını aşmaz. */
+    private boolean cgSaveAllowed() {
+        if (DialogObject.isEncryptedDialog(dialog_id)) {
+            return false;
+        }
+        return !profileActivity.getMessagesController().isPeerNoForwards(dialog_id) && !hasNoforwardsMessage();
+    }
+
+    private void cgUpdateSaveItem() {
+        if (cgSaveItem == null) {
+            return;
+        }
+        final boolean show = (selectedFiles[0].size() + selectedFiles[1].size()) > 0 && cgSupportsSave(getClosestTab()) && cgSaveAllowed();
+        cgSaveItem.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * wizardsoft: B56 - seçili belgeleri Telegram'ın kendi "indirilenlere kaydet" akışıyla (MediaController.saveFilesFromMessages)
+     * telefonun İndirilenler/Müzik klasörüne kopyalar. Hiçbir mesaj gönderilmez, silinmez veya iletilmez.
+     */
+    private void cgSaveSelected() {
+        if (!cgSupportsSave(getClosestTab()) || !cgSaveAllowed() || profileActivity == null || profileActivity.getParentActivity() == null) {
+            return;
+        }
+        if (getClosestTab() == TAB_PHOTOVIDEO) {
+            cgSaveSelectedMedia();
+            return;
+        }
+        final ArrayList<MessageObject> list = new ArrayList<>();
+        for (int a = 1; a >= 0; a--) {
+            final ArrayList<Integer> ids = new ArrayList<>();
+            for (int b = 0; b < selectedFiles[a].size(); b++) {
+                ids.add(selectedFiles[a].keyAt(b));
+            }
+            Collections.sort(ids);
+            for (Integer id1 : ids) {
+                if (id1 > 0) {
+                    final MessageObject message = selectedFiles[a].get(id1);
+                    if (message != null && message.getDocument() != null) {
+                        list.add(message);
+                    }
+                }
+            }
+        }
+        if (list.isEmpty()) {
+            return;
+        }
+        final boolean isMusic = list.get(0).isMusic();
+        final android.app.Activity activity = profileActivity.getParentActivity();
+        closeActionMode(false);
+        MediaController.saveFilesFromMessages(activity, profileActivity.getAccountInstance(), list, count -> {
+            if (count > 0 && profileActivity.getParentActivity() != null) {
+                BulletinFactory.of(profileActivity).createDownloadBulletin(isMusic ? BulletinFactory.FileType.AUDIOS : BulletinFactory.FileType.UNKNOWNS, count, resourcesProvider).show();
+            }
+        });
+    }
+
+    /**
+     * wizardsoft: B56 - fotoğraf/video sekmesi: seçilenlerden cihazda ZATEN indirilmiş olanları galeriye (Resimler/Filmler) kaydeder.
+     * İndirme başlatmaz; indirilmemiş öğeler atlanır ve sayısı bildirilir. Videolar sırayla kaydedilir (her biri kendi ilerleme penceresini açar).
+     */
+    private void cgSaveSelectedMedia() {
+        final android.app.Activity activity = profileActivity.getParentActivity();
+        final int account = profileActivity.getAccountInstance().getCurrentAccount();
+        final ArrayList<MessageObject> list = new ArrayList<>();
+        for (int a = 1; a >= 0; a--) {
+            final ArrayList<Integer> ids = new ArrayList<>();
+            for (int b = 0; b < selectedFiles[a].size(); b++) {
+                ids.add(selectedFiles[a].keyAt(b));
+            }
+            Collections.sort(ids);
+            for (Integer id1 : ids) {
+                if (id1 > 0) {
+                    final MessageObject message = selectedFiles[a].get(id1);
+                    if (message != null) {
+                        list.add(message);
+                    }
+                }
+            }
+        }
+        closeActionMode(false);
+        final ArrayList<String> paths = new ArrayList<>();
+        final ArrayList<Integer> types = new ArrayList<>();
+        int skipped = 0;
+        for (MessageObject message : list) {
+            if (message.messageOwner == null || message.isLivePhoto() || !(message.isPhoto() || message.isVideo() || message.isGif())) {
+                skipped++;
+                continue;
+            }
+            String path = message.messageOwner.attachPath;
+            if (android.text.TextUtils.isEmpty(path) || !new java.io.File(path).exists()) {
+                path = null;
+                final java.io.File file = FileLoader.getInstance(account).getPathToMessage(message.messageOwner);
+                if (file != null && file.exists()) {
+                    path = file.getPath();
+                }
+            }
+            if (android.text.TextUtils.isEmpty(path)) {
+                skipped++;
+                continue;
+            }
+            paths.add(path);
+            types.add(message.isPhoto() ? 0 : 1);
+        }
+        if (paths.isEmpty()) {
+            if (activity != null && !list.isEmpty()) {
+                android.widget.Toast.makeText(activity, getString(R.string.CometgramSaveNoneReady), android.widget.Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        cgSaveMediaChain(activity, paths, types, 0, skipped);
+    }
+
+    private void cgSaveMediaChain(final android.app.Activity activity, final ArrayList<String> paths, final ArrayList<Integer> types, final int index, final int skipped) {
+        if (index >= paths.size()) {
+            if (profileActivity != null && profileActivity.getParentActivity() != null) {
+                BulletinFactory.of(profileActivity).createDownloadBulletin(BulletinFactory.FileType.MEDIA, paths.size(), resourcesProvider).show();
+                if (skipped > 0) {
+                    android.widget.Toast.makeText(profileActivity.getParentActivity(), String.format(java.util.Locale.getDefault(), getString(R.string.CometgramSaveSkipped), skipped), android.widget.Toast.LENGTH_LONG).show();
+                }
+            }
+            return;
+        }
+        MediaController.saveFile(paths.get(index), activity, types.get(index), null, null, uri -> cgSaveMediaChain(activity, paths, types, index + 1, skipped));
+    }
+
+    /** wizardsoft: B10 - "Tümünü seç" yalnız fotoğraf/video, dosya, sesli mesaj, bağlantı ve müzik sekmelerinde ve arama dışında çalışır. */
+    private boolean cgSupportsSelectAll(int tab) {
+        if (searching || searchWas) {
+            return false;
+        }
+        return tab == TAB_PHOTOVIDEO || tab == TAB_FILES || tab == TAB_VOICE || tab == TAB_LINKS || tab == TAB_AUDIO;
+    }
+
+    /**
+     * wizardsoft: B10 - o an açık sekmede yüklenmiş öğeleri seçer (Telegram'ın seçim sınırı 100; aşılırsa ilk 100 seçilir).
+     * Yalnız seçim durumunu değiştirir; hiçbir mesaj gönderilmez, silinmez veya iletilmez.
+     */
+    private void cgSelectAllLoaded() {
+        final int tab = getClosestTab();
+        if (!cgSupportsSelectAll(tab) || tab < 0 || tab >= sharedMediaData.length || sharedMediaData[tab] == null) {
+            return;
+        }
+        boolean limited = false;
+        final ArrayList<MessageObject> loaded = new ArrayList<>(sharedMediaData[tab].messages);
+        for (int i = 0; i < loaded.size(); i++) {
+            final MessageObject message = loaded.get(i);
+            if (message == null) {
+                continue;
+            }
+            final int loadIndex = message.getDialogId() == dialog_id ? 0 : 1;
+            if (selectedFiles[loadIndex].indexOfKey(message.getId()) >= 0) {
+                continue;
+            }
+            if (selectedFiles[0].size() + selectedFiles[1].size() >= 100) {
+                limited = true;
+                break;
+            }
+            selectedFiles[loadIndex].put(message.getId(), message);
+            if (!message.canDeleteMessage(false, null)) {
+                cantDeleteMessagesCount++;
+            }
+        }
+        onActionModeSelectedUpdate(selectedFiles[0]);
+        setSelectedMessagesCount(selectedFiles[0].size() + selectedFiles[1].size(), true);
+        deleteItem.setVisibility(cantDeleteMessagesCount == 0 ? View.VISIBLE : View.GONE);
+        if (gotoItem != null) {
+            gotoItem.setVisibility(getClosestTab() != TAB_STORIES && getClosestTab() != TAB_BOT_PREVIEWS && getClosestTab() != TAB_GIFTS && selectedFiles[0].size() == 1 ? View.VISIBLE : View.GONE);
+        }
+        if (forwardItem != null) {
+            forwardItem.setVisibility(getClosestTab() != TAB_STORIES && getClosestTab() != TAB_BOT_PREVIEWS && getClosestTab() != TAB_GIFTS ? View.VISIBLE : View.GONE);
+        }
+        scrolling = false;
+        for (int i = 0; i < mediaPages.length; i++) {
+            if (mediaPages[i] != null && mediaPages[i].listView != null && mediaPages[i].listView.getAdapter() != null) {
+                mediaPages[i].listView.getAdapter().notifyDataSetChanged();
+            }
+        }
+        if (limited) {
+            android.widget.Toast.makeText(getContext(), getString(R.string.CometgramSelectAllLimit), android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void setSelectedMessagesCount(int count, boolean animated) {
         selectedMessagesCountTextView.setNumber(count, animated);
+        if (cgSelectAllItem != null) { // wizardsoft: B10
+            cgSelectAllItem.setVisibility(cgSupportsSelectAll(getClosestTab()) ? View.VISIBLE : View.GONE);
+        }
+        cgUpdateSaveItem(); // wizardsoft: B56
         if (simpleActionBar != null) {
             simpleActionBar.setActionModeCount(count, animated);
         }

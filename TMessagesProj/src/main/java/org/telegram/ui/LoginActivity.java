@@ -796,6 +796,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         proxyButtonView = new ImageView(context);
         proxyButtonView.setImageDrawable(proxyDrawable = new ProxyDrawable(context));
         proxyButtonView.setOnClickListener(v -> presentFragment(new ProxyListActivity()));
+        proxyButtonView.setContentDescription(LocaleController.getString(R.string.ProxySettings));
         proxyButtonView.setAlpha(0f);
         proxyButtonView.setVisibility(View.GONE);
         sizeNotifierFrameLayout.addView(proxyButtonView, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 16, 16, 16, 16));
@@ -2552,6 +2553,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 qrLoginInfo.setText(AndroidUtilities.replaceTags(getString(R.string.CometgramQrLoginWhy)));
                 // sağda ileri (FAB) düğmesi için yer bırak
                 addView(qrLoginInfo, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, LocaleController.isRTL ? 80 : 20, 10, LocaleController.isRTL ? 20 : 80, 0));
+                addView(createLoginHelpLink(context), LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 6, 0, 0));
                 bottomMargin -= 96;
             }
 
@@ -4085,6 +4087,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 // wizardsoft: kod gelmezse uygulamadan çıkmadan QR ile devam
                 qrLoginButton = createQrLoginButton(context);
                 addView(qrLoginButton, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 44, Gravity.CENTER_HORIZONTAL, 0, 20, 0, 0));
+                addView(createLoginHelpLink(context), LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 6, 0, 0));
             }
 
             problemFrame = new FrameLayout(context);
@@ -8839,6 +8842,37 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         return null;
     }
 
+    // wizardsoft: "Kod gelmedi mi? Giriş yardımı" bağlantısı ve yardım penceresi (telefon ve kod ekranlarında)
+    private TextView createLoginHelpLink(Context context) {
+        TextView link = new TextView(context);
+        link.setText(getString(R.string.CometgramLoginHelpLink));
+        link.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        link.setGravity(Gravity.CENTER);
+        link.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4));
+        link.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(12), AndroidUtilities.dp(8));
+        link.setOnClickListener(v -> showLoginHelp());
+        return link;
+    }
+
+    private void showLoginHelp() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(getString(R.string.CometgramLoginHelpTitle));
+        builder.setMessage(AndroidUtilities.replaceTags(getString(R.string.CometgramLoginHelpMessage)));
+        builder.setPositiveButton(getString(R.string.OK), null);
+        builder.setNeutralButton(getString(R.string.CometgramQrLoginButton), (dialog, which) -> {
+            if (views[VIEW_PHONE_INPUT] instanceof PhoneView) {
+                ((PhoneView) views[VIEW_PHONE_INPUT]).requestQrLogin();
+            }
+        });
+        // wizardsoft: resmî Telegram kuruluysa aç, değilse Play sayfasına git
+        final Context linkContext = getParentActivity();
+        builder.setNegativeButton(getString(org.telegram.ui.Components.CometgramTelegramLink.isInstalled(linkContext) ? R.string.CometgramOpenTelegram : R.string.CometgramGetTelegram), (dialog, which) -> org.telegram.ui.Components.CometgramTelegramLink.openOrGet(linkContext));
+        showDialog(builder.create());
+    }
+
     // wizardsoft: "QR kodla giriş yap" düğmesi (telefon ve kod ekranlarında)
     private TextView createQrLoginButton(Context context) {
         TextView button = new TextView(context);
@@ -9248,6 +9282,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         } else if (getMessagesController().blockedCountry && !SharedConfig.proxyList.isEmpty() || connecting) {
             proxyDrawable.setConnected(true, connected, animated);
             showProxyButtonDelayed();
+        } else if (activityMode == MODE_LOGIN && BuildVars.STORE_POLICY_SAFE_MODE) {
+            // wizardsoft: bağlantı sorunu yaşayanlar için proxy kısayolu giriş ekranında her zaman görünür
+            proxyDrawable.setConnected(false, connected, animated);
+            showProxyButton(true, animated);
         } else {
             showProxyButton(false, animated);
         }

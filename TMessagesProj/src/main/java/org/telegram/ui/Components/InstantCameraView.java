@@ -739,6 +739,9 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
             if (!useCamera2) {
                 isFrontface = true;
             }
+            if (org.telegram.messenger.CometgramSettings.videoMessageBackCamera()) { // wizardsoft: B55 - yeni kayıt arka kamerayla başlar
+                isFrontface = false;
+            }
             updateFlash();
             recordedTime = 0;
             progress = 0;

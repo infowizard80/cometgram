@@ -1190,10 +1190,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private HintView2 accountSwitchHint;
     private boolean accountSwitchHintShown;
 
+    /** wizardsoft: "Hold down to switch account" ipucu ekranda mı? (Yenilikler şeridi üstüne binmesin diye) */
+    public boolean cgHasHintOnScreen() {
+        return accountSwitchHint != null && accountSwitchHint.getParent() != null;
+    }
+
     private void showAccountChangeHint() {
         if (accountSwitchHintShown) return;
 
-        if (accountSwitchHint == null && HintsController.Hint.AccountSwitchHint.show()) {
+        if (accountSwitchHint == null && !org.telegram.messenger.CometgramWhatsNew.isCardPending() && HintsController.Hint.AccountSwitchHint.show()) { // wizardsoft: ilk açılışta Yenilikler şeridiyle çakışmasın
             AndroidUtilities.runOnUIThread(() -> {
                 if (getContext() == null || tabs == null) return;
 

@@ -21742,6 +21742,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (originalSize > 1024L * 1024L * 1000L) {
             return compressionsCount - 1;
         }
+        if (org.telegram.messenger.CometgramSettings.videoBestQuality()) { // wizardsoft: B15 - varsayılan: en yüksek düzey
+            return Math.max(0, this.compressionsCount - 1);
+        }
         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
         int compressionsCount = this.compressionsCount;
         int maxCompression = 2;

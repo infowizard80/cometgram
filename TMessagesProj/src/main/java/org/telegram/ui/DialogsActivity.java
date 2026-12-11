@@ -6980,6 +6980,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        if (!onlySelect && folderId == 0) {
+            CometgramWhatsNewActivity.maybeShowCard(this); // wizardsoft: tek seferlik "Yenilikler" şeridi
+        }
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();
         }
@@ -12638,8 +12641,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             animated = false;
         }
         boolean onlySelfStories = !isArchive() && getStoriesController().hasOnlySelfStories();
+        final boolean hideStoriesStrip = org.telegram.messenger.CometgramSettings.hideStories(); // wizardsoft: "Hikâyeleri gizle"
         boolean newVisibility;
-        if (communityId != 0) {
+        if (communityId != 0 || hideStoriesStrip) {
             newVisibility = false;
         } else if (isArchive()) {
             newVisibility = !getStoriesController().getHiddenList().isEmpty();
@@ -12647,11 +12651,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             newVisibility = !onlySelfStories && getStoriesController().hasStories();
             onlySelfStories = getStoriesController().hasOnlySelfStories();
         }
+        if (hideStoriesStrip) {
+            onlySelfStories = false;
+        }
 
         hasOnlySlefStories = onlySelfStories;
 
         boolean oldStoriesCellVisibility = dialogStoriesCellVisible;
         dialogStoriesCellVisible = onlySelfStories || newVisibility;
+        if (dialogStoriesCellVisible && !hideStoriesStrip && folderId == 0 && communityId == 0 && !isArchive()) {
+            CometgramWhatsNewActivity.maybeNudgeStories(this); // wizardsoft: tek seferlik Hikâyeler önerisi
+        }
 
         if (newVisibility || dialogStoriesCellVisible) {
             dialogStoriesCell.updateItems(animated, dialogStoriesCellVisible != oldStoriesCellVisibility);

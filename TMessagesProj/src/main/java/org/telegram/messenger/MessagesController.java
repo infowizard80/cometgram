@@ -22295,6 +22295,7 @@ public class MessagesController extends BaseController implements NotificationCe
         if (lastMessage == null || scheduled) {
             return false;
         }
+        CometgramUnknownChats.onMessages(currentAccount, dialogId, lastMessage); // wizardsoft: B03 (yalnız işaretli sohbetler için geri alma)
         TLRPC.TL_dialog dialog = (TLRPC.TL_dialog) dialogs_dict.get(dialogId);
         if (lastMessage.messageOwner.action instanceof TLRPC.TL_messageActionChatMigrateTo) {
             if (dialog != null) {
@@ -22403,6 +22404,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
             }
             TLRPC.Dialog dialogFinal = dialog;
+            final boolean cgFirstMessageOut = lastMessage.isOut(); // wizardsoft: B03
             getMessagesStorage().getDialogFolderId(dialogId, param -> {
                 if (param != -1) {
                     if (param != 0) {
@@ -22413,6 +22415,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 } else if (mid > 0) {
                     if (!DialogObject.isEncryptedDialog(dialogId)) {
                         loadUnknownDialog(getInputPeer(dialogId), 0);
+                        CometgramUnknownChats.onNewChat(currentAccount, dialogId, cgFirstMessageOut); // wizardsoft: B03
                     }
                 }
             });

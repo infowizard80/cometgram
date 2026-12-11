@@ -45,6 +45,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -76,6 +78,7 @@ import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.ActionBar.ThemeColors;
 import org.telegram.ui.ActionBar.ThemeDescription;
 import org.telegram.ui.Components.BottomPagesView;
+import org.telegram.ui.Components.CometgramTelegramLink;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RLottieDrawable;
 import org.telegram.ui.Components.RLottieImageView;
@@ -96,7 +99,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     private final static int ICON_WIDTH_DP = 200, ICON_HEIGHT_DP = 150;
 
     private final Object pagerHeaderTag = new Object(),
-            pagerMessageTag = new Object();
+            pagerMessageTag = new Object(),
+            pagerCardsTag = new Object();
 
     private final int currentAccount = UserConfig.selectedAccount;
 
@@ -133,21 +137,18 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     public boolean onFragmentCreate() {
         MessagesController.getGlobalMainSettings().edit().putLong("intro_crashed_time", System.currentTimeMillis()).apply();
 
+        // wizardsoft: ilk sayfa marka tanıtımı; sonraki 5 sayfa Cometgram'ın 10 özelliğini gösterir (ve 30'dan fazla özellik olduğunu söyler)
         titles = new CharSequence[]{
                 null,
-                LocaleController.getString(R.string.Page2Title),
-                LocaleController.getString(R.string.Page3Title),
-                LocaleController.getString(R.string.Page5Title),
-                LocaleController.getString(R.string.Page4Title),
-                LocaleController.getString(R.string.Page6Title)
+                LocaleController.getString(R.string.CometgramIntroF1Title),
+                LocaleController.getString(R.string.CometgramIntroF2Title),
+                LocaleController.getString(R.string.CometgramIntroF3Title),
+                LocaleController.getString(R.string.CometgramIntroF4Title),
+                LocaleController.getString(R.string.CometgramIntroF5Title)
         };
         messages = new String[]{
                 LocaleController.getString(R.string.Page1Message),
-                LocaleController.getString(R.string.Page2Message),
-                LocaleController.getString(R.string.Page3Message),
-                LocaleController.getString(R.string.Page5Message),
-                LocaleController.getString(R.string.Page4Message),
-                LocaleController.getString(R.string.Page6Message)
+                null, null, null, null, null // özellik sayfaları kart olarak çizilir (FeatureCard)
         };
         return true;
     }
@@ -179,7 +180,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 int y = (oneFourth * 3 - dp(275)) / 2;
                 frameLayout2.layout(0, y, frameLayout2.getMeasuredWidth(), y + frameLayout2.getMeasuredHeight());
                 y += dp(ICON_HEIGHT_DP);
-                y += dp(122 + 17);
+                y += dp(122 + 17 + 52); // wizardsoft: özellik kartları marka sayfasındaki metinden uzun; sayfa noktaları kartların altında kalsın
                 int x = (getMeasuredWidth() - bottomPages.getMeasuredWidth()) / 2;
                 bottomPages.layout(x, y, x + bottomPages.getMeasuredWidth(), y + bottomPages.getMeasuredHeight());
                 viewPager.layout(0, 0, viewPager.getMeasuredWidth(), viewPager.getMeasuredHeight());
@@ -294,11 +295,26 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         viewPager.setAdapter(new IntroAdapter());
         viewPager.setPageMargin(0);
         viewPager.setOffscreenPageLimit(1);
+        // wizardsoft: kartlar sayfa geçişinde hafif paralaksla kayar (ikinci kart biraz geriden gelir)
+        viewPager.setPageTransformer(false, (page, position) -> {
+            final View cards = page.findViewWithTag(pagerCardsTag);
+            if (cards instanceof ViewGroup) {
+                final ViewGroup group = (ViewGroup) cards;
+                final float fade = 1f - Math.min(1f, Math.abs(position)) * 0.65f;
+                for (int c = 0; c < group.getChildCount(); c++) {
+                    final View child = group.getChildAt(c);
+                    child.setTranslationX(position * page.getWidth() * 0.22f * c);
+                    child.setAlpha(fade);
+                }
+            }
+        });
         frameContainerView.addView(viewPager, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         viewPager.addOnPageChangeListener(new ViewPager.OnPageChangeListener() {
             @Override
             public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
                 bottomPages.setPageOffset(position, positionOffset);
+                // wizardsoft: Telegram'ın 3B simgeleri yalnız ilk (marka) sayfada görünür; özellik sayfalarında kendi simgemiz var
+                frameLayout2.setAlpha(Math.max(0f, 1f - (position + positionOffset)));
 
                 float width = viewPager.getMeasuredWidth();
                 if (width == 0) {
@@ -380,10 +396,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             if (startPressed) {
                 return;
             }
-            startPressed = true;
-
-            presentFragment(new LoginActivity().setIntroView(frameContainerView, startMessagingButton), true);
-            destroyed = true;
+            // wizardsoft: giriş ekranından önce "Telegram hesabın var mı?" ekranı
+            showAccountQuestion();
         });
 
         bottomPages = new BottomPagesView(context, viewPager, 6);
@@ -434,6 +448,293 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         updateColors(false);
 
         return fragmentView;
+    }
+
+
+    // wizardsoft: özellik kartları (5 sayfa x 2). Simgeler uygulamadaki mevcut çizgi setinden; renkler marka ailesi (mavi/turkuaz/indigo)
+    private static final int[] FEATURE_CARD_ICONS = {
+            R.drawable.msg_secret, R.drawable.msg_photoeditor,
+            R.drawable.msg_archive, R.drawable.msg_stories_myhide,
+            R.drawable.msg_palette, R.drawable.msg_list,
+            R.drawable.msg_filled_datausage, R.drawable.msg2_devices,
+            R.drawable.msg_mute, R.drawable.msg_download
+    };
+    private static final int[][] FEATURE_CARD_COLORS = {
+            {0xFF3B82F6, 0xFF1D4ED8}, {0xFF38BDF8, 0xFF0284C7},
+            {0xFF22D3EE, 0xFF0891B2}, {0xFF2DD4BF, 0xFF0F766E},
+            {0xFF6366F1, 0xFF3730A3}, {0xFF60A5FA, 0xFF2563EB},
+            {0xFF14B8A6, 0xFF0E7490}, {0xFF3B82F6, 0xFF4338CA},
+            {0xFF0EA5E9, 0xFF1D4ED8}, {0xFF2563EB, 0xFF4338CA}
+    };
+    private static final int[] FEATURE_CARD_TITLES = {
+            R.string.CometgramIntroF1aTitle, R.string.CometgramIntroF1bTitle,
+            R.string.CometgramIntroF2aTitle, R.string.CometgramIntroF2bTitle,
+            R.string.CometgramIntroF3aTitle, R.string.CometgramIntroF3bTitle,
+            R.string.CometgramIntroF4aTitle, R.string.CometgramIntroF4bTitle,
+            R.string.CometgramIntroF5aTitle, R.string.CometgramIntroF5bTitle
+    };
+    private static final int[] FEATURE_CARD_DESCS = {
+            R.string.CometgramIntroF1aDesc, R.string.CometgramIntroF1bDesc,
+            R.string.CometgramIntroF2aDesc, R.string.CometgramIntroF2bDesc,
+            R.string.CometgramIntroF3aDesc, R.string.CometgramIntroF3bDesc,
+            R.string.CometgramIntroF4aDesc, R.string.CometgramIntroF4bDesc,
+            R.string.CometgramIntroF5aDesc, R.string.CometgramIntroF5bDesc
+    };
+
+    // wizardsoft: tek özellik kartı: gradyanlı yuvarlak köşeli simge kutusu (gölgeli) + başlık + kısa açıklama. Yalnızca çizimdir.
+    private static class FeatureCard extends LinearLayout {
+        FeatureCard(Context context, int iconRes, int c1, int c2, String title, String desc) {
+            super(context);
+            setOrientation(HORIZONTAL);
+            setGravity(Gravity.CENTER_VERTICAL);
+            setClipChildren(false);
+            setPadding(dp(14), dp(14), dp(14), dp(14));
+
+            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{Theme.multAlpha(c1, 0.16f), Theme.multAlpha(c2, 0.05f)});
+            bg.setCornerRadius(dp(18));
+            bg.setStroke(Math.max(1, dp(1)), Theme.multAlpha(c1, 0.25f));
+            setBackground(bg);
+
+            ImageView icon = new ImageView(context);
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            icon.setPadding(dp(13), dp(13), dp(13), dp(13));
+            icon.setImageResource(iconRes);
+            icon.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
+            GradientDrawable tile = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{c1, c2});
+            tile.setCornerRadius(dp(16));
+            icon.setBackground(tile);
+            if (android.os.Build.VERSION.SDK_INT >= 21) {
+                icon.setElevation(dp(5));
+                if (android.os.Build.VERSION.SDK_INT >= 28) {
+                    icon.setOutlineSpotShadowColor(Theme.multAlpha(c2, 0.6f));
+                    icon.setOutlineAmbientShadowColor(Theme.multAlpha(c2, 0.3f));
+                }
+            }
+            addView(icon, new LinearLayout.LayoutParams(dp(52), dp(52)));
+
+            LinearLayout texts = new LinearLayout(context);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            TextView titleView = new TextView(context);
+            ThemeBind.textColor(titleView, Theme.key_windowBackgroundWhiteBlackText);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            titleView.setTypeface(AndroidUtilities.bold());
+            titleView.setText(title);
+            texts.addView(titleView, new LinearLayout.LayoutParams(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            TextView descView = new TextView(context);
+            ThemeBind.textColor(descView, Theme.key_windowBackgroundWhiteGrayText);
+            descView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
+            descView.setLineSpacing(dp(2), 1f);
+            descView.setText(desc);
+            LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT);
+            descParams.topMargin = dp(2);
+            texts.addView(descView, descParams);
+            LinearLayout.LayoutParams textsParams = new LinearLayout.LayoutParams(0, LayoutHelper.WRAP_CONTENT, 1f);
+            textsParams.leftMargin = dp(14);
+            addView(texts, textsParams);
+        }
+    }
+
+    private LinearLayout createFeatureCards(Context context, int page) {
+        final LinearLayout list = new LinearLayout(context);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setClipChildren(false);
+        list.setTag(pagerCardsTag);
+        for (int j = 0; j < 2; j++) {
+            final int index = (page - 1) * 2 + j;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT);
+            lp.topMargin = j == 0 ? 0 : dp(12);
+            list.addView(new FeatureCard(context, FEATURE_CARD_ICONS[index], FEATURE_CARD_COLORS[index][0], FEATURE_CARD_COLORS[index][1],
+                    LocaleController.getString(FEATURE_CARD_TITLES[index]), LocaleController.getString(FEATURE_CARD_DESCS[index])), lp);
+        }
+        if (page == 5) {
+            TextView more = new TextView(context);
+            ThemeBind.textColor(more, Theme.key_featuredStickers_addButton);
+            more.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            more.setGravity(Gravity.CENTER);
+            more.setText(AndroidUtilities.replaceTags(LocaleController.getString(R.string.CometgramIntroMore)));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT);
+            lp.topMargin = dp(16);
+            list.addView(more, lp);
+        }
+        return list;
+    }
+
+    // wizardsoft: "Telegram hesabın var mı?" ekranı (Y2)
+    private FrameLayout accountQuestionView;
+    private boolean accountQuestionNew;
+
+    private void startLoginFlow() {
+        if (startPressed) {
+            return;
+        }
+        startPressed = true;
+        if (accountQuestionView != null) {
+            accountQuestionView.setVisibility(View.GONE);
+        }
+        presentFragment(new LoginActivity().setIntroView(frameContainerView, startMessagingButton), true);
+        destroyed = true;
+    }
+
+    private void hideAccountQuestion() {
+        if (accountQuestionView != null) {
+            accountQuestionView.setVisibility(View.GONE);
+        }
+    }
+
+    @Override
+    public boolean onBackPressed(boolean invoked) {
+        if (accountQuestionView != null && accountQuestionView.getVisibility() == View.VISIBLE) {
+            if (invoked) {
+                hideAccountQuestion();
+            }
+            return false;
+        }
+        return super.onBackPressed(invoked);
+    }
+
+    private LinearLayout createAccountCard(Context context, String title, String sub) {
+        LinearLayout card = new LinearLayout(context);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER);
+        card.setPadding(dp(10), dp(18), dp(10), dp(18));
+        TextView titleView = new TextView(context);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        titleView.setTypeface(AndroidUtilities.bold());
+        titleView.setGravity(Gravity.CENTER);
+        titleView.setText(title);
+        card.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        TextView subView = new TextView(context);
+        subView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        subView.setGravity(Gravity.CENTER);
+        subView.setText(sub);
+        card.addView(subView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 6, 0, 0));
+        return card;
+    }
+
+    private void styleAccountCard(LinearLayout card, boolean selected) {
+        final int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
+        final int gray = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(16));
+        bg.setColor(selected ? Theme.multAlpha(accent, 0.12f) : Color.TRANSPARENT);
+        bg.setStroke(dp(selected ? 2 : 1), selected ? accent : Theme.multAlpha(gray, 0.5f));
+        card.setBackground(bg);
+        ((TextView) card.getChildAt(0)).setTextColor(selected ? accent : Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        ((TextView) card.getChildAt(1)).setTextColor(gray);
+    }
+
+    private void showAccountQuestion() {
+        if (fragmentView == null || frameContainerView == null) {
+            return;
+        }
+        if (accountQuestionView != null && accountQuestionView.getVisibility() == View.VISIBLE) {
+            return;
+        }
+        final Context context = fragmentView.getContext();
+        if (accountQuestionView == null) {
+            accountQuestionView = new FrameLayout(context);
+            accountQuestionView.setClickable(true);
+            frameContainerView.addView(accountQuestionView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        }
+        accountQuestionView.removeAllViews();
+        accountQuestionView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        accountQuestionNew = false;
+
+        final int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
+        final int textColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
+        final int grayColor = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText);
+
+        LinearLayout content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(24), (AndroidUtilities.isTablet() ? 0 : AndroidUtilities.statusBarHeight) + dp(48), dp(24), dp(16));
+
+        TextView title = new TextView(context);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 24);
+        title.setTypeface(AndroidUtilities.bold());
+        title.setGravity(Gravity.CENTER);
+        title.setTextColor(textColor);
+        title.setText(LocaleController.getString(R.string.CometgramAccountQTitle));
+        content.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextView body = new TextView(context);
+        body.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        body.setLineSpacing(dpf2(2.33f), 1f);
+        body.setGravity(Gravity.CENTER);
+        body.setTextColor(textColor);
+        body.setText(AndroidUtilities.replaceTags(LocaleController.getString(R.string.CometgramAccountQBody)));
+        content.addView(body, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 16, 0, 0));
+
+        LinearLayout cardsRow = new LinearLayout(context);
+        cardsRow.setOrientation(LinearLayout.HORIZONTAL);
+        final LinearLayout haveCard = createAccountCard(context, LocaleController.getString(R.string.CometgramAccountQHave), LocaleController.getString(R.string.CometgramAccountQHaveSub));
+        final LinearLayout newCard = createAccountCard(context, LocaleController.getString(R.string.CometgramAccountQNew), LocaleController.getString(R.string.CometgramAccountQNewSub));
+        cardsRow.addView(haveCard, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 6, 0));
+        cardsRow.addView(newCard, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 6, 0, 0, 0));
+        content.addView(cardsRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 24, 0, 0));
+
+        final TextView newMessage = new TextView(context);
+        newMessage.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        newMessage.setLineSpacing(dpf2(2f), 1f);
+        newMessage.setGravity(Gravity.CENTER);
+        newMessage.setTextColor(grayColor);
+        newMessage.setText(AndroidUtilities.replaceTags(LocaleController.getString(R.string.CometgramAccountQNewMsg)));
+        newMessage.setVisibility(View.GONE);
+        content.addView(newMessage, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 16, 0, 0));
+
+        ScrollView contentScroll = new ScrollView(context);
+        contentScroll.addView(content, LayoutHelper.createScroll(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
+        accountQuestionView.addView(contentScroll, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP, 0, 0, 0, 150));
+
+        final TextView primary = new TextView(context);
+        primary.setGravity(Gravity.CENTER);
+        primary.setTypeface(AndroidUtilities.bold());
+        primary.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        primary.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
+        primary.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(24), accent, Theme.getColor(Theme.key_featuredStickers_addButtonPressed)));
+        accountQuestionView.addView(primary, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.BOTTOM, 24, 0, 24, 76));
+
+        final TextView secondary = new TextView(context);
+        secondary.setGravity(Gravity.CENTER);
+        secondary.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        secondary.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4));
+        secondary.setText(LocaleController.getString(R.string.CometgramAccountQSkip));
+        accountQuestionView.addView(secondary, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 40, Gravity.BOTTOM, 24, 0, 24, 28));
+
+        final Runnable refresh = () -> {
+            styleAccountCard(haveCard, !accountQuestionNew);
+            styleAccountCard(newCard, accountQuestionNew);
+            newMessage.setVisibility(accountQuestionNew ? View.VISIBLE : View.GONE);
+            secondary.setVisibility(accountQuestionNew ? View.VISIBLE : View.INVISIBLE);
+            if (accountQuestionNew) {
+                primary.setText(LocaleController.getString(CometgramTelegramLink.isInstalled(context) ? R.string.CometgramOpenTelegram : R.string.CometgramGetTelegram));
+            } else {
+                primary.setText(LocaleController.getString(R.string.CometgramAccountQContinue));
+            }
+        };
+        haveCard.setOnClickListener(v -> {
+            accountQuestionNew = false;
+            refresh.run();
+        });
+        newCard.setOnClickListener(v -> {
+            accountQuestionNew = true;
+            refresh.run();
+        });
+        secondary.setOnClickListener(v -> {
+            accountQuestionNew = false;
+            refresh.run();
+        });
+        primary.setOnClickListener(v -> {
+            if (accountQuestionNew) {
+                CometgramTelegramLink.openOrGet(context);
+            } else {
+                startLoginFlow();
+            }
+        });
+        refresh.run();
+
+        accountQuestionView.setVisibility(View.VISIBLE);
+        accountQuestionView.setAlpha(0f);
+        accountQuestionView.animate().alpha(1f).setDuration(180).start();
     }
 
     @SuppressLint("SourceLockedOrientationActivity")
@@ -564,16 +865,30 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         @NonNull
         @Override
         public Object instantiateItem(ViewGroup container, int position) {
-            TextView headerTextView = new TextView(container.getContext());
+            final Context ctx = container.getContext();
+            final TextView headerTextView = new TextView(ctx);
             headerTextView.setTag(pagerHeaderTag);
-            TextView messageTextView = new TextView(container.getContext());
-            messageTextView.setTag(pagerMessageTag);
+            final boolean featurePage = position >= 1;
+            final TextView messageTextView = featurePage ? null : new TextView(ctx);
+            if (messageTextView != null) {
+                messageTextView.setTag(pagerMessageTag);
+            }
+            final LinearLayout cardsView = featurePage ? createFeatureCards(ctx, position) : null;
 
-            FrameLayout frameLayout = new FrameLayout(container.getContext()) {
+            FrameLayout frameLayout = new FrameLayout(ctx) {
                 @Override
                 protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
                     int oneFourth = (bottom - top) / 4;
                     int y = (oneFourth * 3 - dp(275)) / 2;
+                    if (cardsView != null) {
+                        y += dp(6);
+                        int hx = dp(18);
+                        headerTextView.layout(hx, y, hx + headerTextView.getMeasuredWidth(), y + headerTextView.getMeasuredHeight());
+                        y += headerTextView.getMeasuredHeight() + dp(16);
+                        int cx = dp(20);
+                        cardsView.layout(cx, y, cx + cardsView.getMeasuredWidth(), y + cardsView.getMeasuredHeight());
+                        return;
+                    }
                     y += dp(ICON_HEIGHT_DP);
                     y += dp(16 + 9);
                     int x = dp(18);
@@ -592,16 +907,23 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             headerTextView.setGravity(Gravity.CENTER);
             frameLayout.addView(headerTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 18, 244, 18, 0));
 
-            ThemeBind.textColor(messageTextView, Theme.key_windowBackgroundWhiteBlackText);
-            messageTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-            messageTextView.setLineSpacing(dpf2(2.33f), 1f);
-            messageTextView.setGravity(Gravity.CENTER);
-            frameLayout.addView(messageTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 16, 286, 16, 0));
+            if (messageTextView != null) {
+                ThemeBind.textColor(messageTextView, Theme.key_windowBackgroundWhiteBlackText);
+                messageTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+                messageTextView.setLineSpacing(dpf2(2.33f), 1f);
+                messageTextView.setGravity(Gravity.CENTER);
+                frameLayout.addView(messageTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 16, 286, 16, 0));
+            }
+            if (cardsView != null) {
+                frameLayout.addView(cardsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 20, 0, 20, 0));
+            }
 
             container.addView(frameLayout, 0);
 
             headerTextView.setText(titles[position]);
-            messageTextView.setText(AndroidUtilities.replaceTags(messages[position]));
+            if (messageTextView != null) {
+                messageTextView.setText(AndroidUtilities.replaceTags(messages[position]));
+            }
 
             return frameLayout;
         }
@@ -991,7 +1313,9 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 TextView headerTextView = ch.findViewWithTag(pagerHeaderTag);
                 headerTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
                 TextView messageTextView = ch.findViewWithTag(pagerMessageTag);
-                messageTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+                if (messageTextView != null) {
+                    messageTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+                }
             }
         } else Intro.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
     }

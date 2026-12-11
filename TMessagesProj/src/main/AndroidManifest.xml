@@ -86,6 +86,9 @@
 
     <queries>
         <package android:name="com.google.android.apps.maps"/>
+        <!-- wizardsoft: giris yardiminda "Telegram'i ac / indir" (paket gorunurlugu; QUERY_ALL_PACKAGES yok) -->
+        <package android:name="org.telegram.messenger"/>
+        <package android:name="org.telegram.messenger.web"/>
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="ton"/>

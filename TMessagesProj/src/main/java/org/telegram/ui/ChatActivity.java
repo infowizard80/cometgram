@@ -155,6 +155,9 @@ import org.telegram.messenger.ChatMessageSharedResources;
 import org.telegram.messenger.ChatMessagesMetadataController;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.ChatThemeController;
+import org.telegram.messenger.CometgramChatExport;
+import org.telegram.messenger.CometgramChatLock;
+import org.telegram.messenger.CometgramTemplates;
 import org.telegram.utils.code.highlight.CodeHighlighting;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.DialogObject;
@@ -478,6 +481,8 @@ public class ChatActivity extends BaseFragment implements
     private RadialProgressView progressBar;
     private ActionBarMenuItem.Item addContactItem;
     private ActionBarMenuItem.Item clearHistoryItem;
+    private ActionBarMenuItem.Item cgLockMenuItem;
+    private CometgramChatLockView cgLockView;
     private ActionBarMenuItem.Item viewAsTopics;
     private ActionBarMenuItem.Item closeTopicItem;
     private ActionBarMenuItem.Item openForumItem;
@@ -1692,6 +1697,15 @@ public class ChatActivity extends BaseFragment implements
     private final static int star = 22;
     private final static int edit = 23;
     private final static int add_shortcut = 24;
+    private final static int cg_lock_chat = 9001;
+    private final static int cg_first_message = 9002; // wizardsoft: B31
+    private final static int cg_templates = 9003; // wizardsoft: B35
+    private final static int cg_copy_id = 9004; // wizardsoft: B17 (yalnız ID kopyalama)
+    private final static int cg_quick_switch = 9005; // wizardsoft: B16 (sade hali)
+    private final static int cg_export_chat = 9006; // wizardsoft: B18 (sade hali)
+    private final static int cg_chat_stats = 9007; // wizardsoft: B19 (sohbet bazlı)
+    private final static int CG_EXPORT_REQUEST = 9301; // wizardsoft: B18 - ACTION_CREATE_DOCUMENT istek kodu
+    private int cgExportFormat; // wizardsoft: B18
     private final static int save_to = 25;
     private final static int auto_delete_timer = 26;
     private final static int change_colors = 27;
@@ -3929,6 +3943,20 @@ public class ChatActivity extends BaseFragment implements
                     }
                 } else if (id == mute) {
                     toggleMute(false);
+                } else if (id == cg_lock_chat) {
+                    cgToggleChatLock();
+                } else if (id == cg_templates) {
+                    cgShowTemplates();
+                } else if (id == cg_copy_id) {
+                    cgCopyChatId();
+                } else if (id == cg_quick_switch) {
+                    cgShowQuickSwitch();
+                } else if (id == cg_export_chat) {
+                    cgExportChat();
+                } else if (id == cg_chat_stats) {
+                    presentFragment(new CometgramStatsActivity(dialog_id));
+                } else if (id == cg_first_message) {
+                    jumpToDate(1); // wizardsoft: B31 - Telegram'ın kendi "tarihe git" yolu; en eski tarihe gider
                 } else if (id == add_shortcut) {
                     try {
                         getMediaDataController().installShortcut(currentUser.id, MediaDataController.SHORTCUT_TYPE_USER_OR_CHAT);
@@ -4430,6 +4458,21 @@ public class ChatActivity extends BaseFragment implements
             }
             if (themeDelegate.isThemeChangeAvailable(true)) {
                 headerItem.lazilyAddSubItem(change_colors, R.drawable.msg_background, LocaleController.getString(R.string.SetWallpapers));
+            }
+            if (chatMode == MODE_DEFAULT && dialog_id != 0 && !isTopic && !ChatObject.isForum(currentChat)) {
+                cgLockMenuItem = headerItem.lazilyAddSubItem(cg_lock_chat, R.drawable.msg_secret, cgLockMenuText());
+            }
+            if (chatMode == MODE_DEFAULT && dialog_id != 0 && (!ChatObject.isForum(currentChat) || isTopic) && !DialogObject.isEncryptedDialog(dialog_id)) {
+                headerItem.lazilyAddSubItem(cg_templates, R.drawable.msg_message, LocaleController.getString(R.string.CometgramTemplates)); // wizardsoft: B35
+                headerItem.lazilyAddSubItem(cg_quick_switch, R.drawable.msg_recent, LocaleController.getString(R.string.CometgramQuickSwitch)); // wizardsoft: B16
+                headerItem.lazilyAddSubItem(cg_copy_id, R.drawable.msg_copy, LocaleController.getString(R.string.CometgramCopyId)); // wizardsoft: B17
+                headerItem.lazilyAddSubItem(cg_first_message, R.drawable.msg_go_up, LocaleController.getString(R.string.CometgramFirstMessage)); // wizardsoft: B31
+            }
+            if (cgCanExportChat()) {
+                headerItem.lazilyAddSubItem(cg_export_chat, R.drawable.msg_download, LocaleController.getString(R.string.CometgramExportChat)); // wizardsoft: B18
+            }
+            if (cgCanShowChatStats()) {
+                headerItem.lazilyAddSubItem(cg_chat_stats, R.drawable.msg_stats, LocaleController.getString(R.string.CometgramChatStats)); // wizardsoft: B19 (sohbet bazlı)
             }
             if (currentUser != null && currentUser.self && getDialogId() != UserObject.VERIFY) {
                 headerItem.lazilyAddSubItem(add_shortcut, R.drawable.msg_home, LocaleController.getString(R.string.AddShortcut));
@@ -9059,8 +9102,273 @@ public class ChatActivity extends BaseFragment implements
             });
         }
 
+        cgSetupChatLock();
+
         return fragmentView;
     }
+
+    // wizardsoft (B18): sohbeti dosyaya dışa aktar (sade) -----------------------------------------
+    /** Yalnız normal (forum olmayan), şifreli olmayan ve içeriği korumalı olmayan sohbetlerde sunulur. */
+    private boolean cgCanExportChat() {
+        return chatMode == MODE_DEFAULT && dialog_id != 0 && !isTopic && !ChatObject.isForum(currentChat)
+                && !DialogObject.isEncryptedDialog(dialog_id) && !getMessagesController().isPeerNoForwards(dialog_id);
+    }
+
+    /** Sohbet istatistikleri yalnız normal (forum olmayan), şifreli olmayan sohbetlerde sunulur; içerik göstermez, yalnız sayar. */
+    private boolean cgCanShowChatStats() {
+        return chatMode == MODE_DEFAULT && dialog_id != 0 && !isTopic && !ChatObject.isForum(currentChat) && !DialogObject.isEncryptedDialog(dialog_id);
+    }
+
+    private String cgExportTitle() {
+        if (currentUser != null) {
+            return currentUser.id == getUserConfig().getClientUserId() ? LocaleController.getString(R.string.SavedMessages) : UserObject.getUserName(currentUser);
+        }
+        return currentChat != null && currentChat.title != null ? currentChat.title : "chat";
+    }
+
+    private void cgExportChat() {
+        final Context context = getParentActivity();
+        if (context == null || !cgCanExportChat()) {
+            return;
+        }
+        final AlertDialog.Builder builder = new AlertDialog.Builder(context, themeDelegate);
+        builder.setTitle(LocaleController.getString(R.string.CometgramExportChat));
+        builder.setMessage(LocaleController.getString(R.string.CometgramExportInfo));
+        builder.setPositiveButton(LocaleController.getString(R.string.CometgramExportText), (d, w) -> cgPickExportFile(CometgramChatExport.FORMAT_TEXT));
+        builder.setNeutralButton(LocaleController.getString(R.string.CometgramExportJson), (d, w) -> cgPickExportFile(CometgramChatExport.FORMAT_JSON));
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void cgPickExportFile(int format) {
+        cgExportFormat = format;
+        String base = cgExportTitle().replaceAll("[^\\p{L}\\p{N}]+", "-").replaceAll("^-+|-+$", "");
+        if (base.length() > 40) {
+            base = base.substring(0, 40);
+        }
+        if (base.isEmpty()) {
+            base = "chat";
+        }
+        final boolean json = format == CometgramChatExport.FORMAT_JSON;
+        final String name = "cometgram-" + base + "-" + new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(new java.util.Date()) + (json ? ".json" : ".txt");
+        final Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(json ? "application/json" : "text/plain");
+        intent.putExtra(Intent.EXTRA_TITLE, name);
+        try {
+            startActivityForResult(intent, CG_EXPORT_REQUEST);
+        } catch (Exception e) {
+            FileLog.e(e);
+            if (getParentActivity() != null) {
+                android.widget.Toast.makeText(getParentActivity(), LocaleController.getString(R.string.CometgramExportFailed), android.widget.Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    private void cgOnExportPicked(int resultCode, Intent data) {
+        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null || getParentActivity() == null || !cgCanExportChat()) {
+            return;
+        }
+        final Uri uri = data.getData();
+        final CometgramChatExport.Job job = new CometgramChatExport.Job();
+        final AlertDialog progress = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_LOADING);
+        progress.setMessage(LocaleController.getString(R.string.CometgramExportWorking));
+        progress.setCanceledOnTouchOutside(false);
+        progress.setCancelable(true);
+        progress.setOnCancelListener(d -> job.cancelled = true);
+        progress.show();
+        CometgramChatExport.start(currentAccount, dialog_id, cgExportTitle(), cgExportFormat, uri, job, (count, ok, cancelled) -> {
+            try {
+                progress.dismiss();
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+            final Context context = getParentActivity();
+            if (cancelled || context == null) {
+                return;
+            }
+            android.widget.Toast.makeText(context, ok ? String.format(java.util.Locale.getDefault(), LocaleController.getString(R.string.CometgramExportDone), count) : LocaleController.getString(R.string.CometgramExportFailed), android.widget.Toast.LENGTH_LONG).show();
+        });
+    }
+    // -------------------------------------------------------------------------------------------
+
+    // wizardsoft (B16): hızlı sohbet geçişi ------------------------------------------------------
+    /** Ana listedeki en son 12 sohbeti (forum ve gizli sohbetler hariç) listeler; seçilen sohbet bunun yerine açılır. */
+    private void cgShowQuickSwitch() {
+        final Context context = getParentActivity();
+        if (context == null) {
+            return;
+        }
+        final java.util.ArrayList<TLRPC.Dialog> dialogs = getMessagesController().getDialogs(0);
+        final java.util.ArrayList<Long> ids = new java.util.ArrayList<>();
+        final java.util.ArrayList<CharSequence> labels = new java.util.ArrayList<>();
+        final long selfId = getUserConfig().getClientUserId();
+        for (int i = 0; i < dialogs.size() && ids.size() < 12; i++) {
+            final TLRPC.Dialog dialog = dialogs.get(i);
+            if (dialog == null || dialog instanceof TLRPC.TL_dialogFolder || dialog.id == 0 || dialog.id == dialog_id || DialogObject.isEncryptedDialog(dialog.id)) {
+                continue;
+            }
+            String title = null;
+            if (DialogObject.isUserDialog(dialog.id)) {
+                if (dialog.id == selfId) {
+                    title = LocaleController.getString(R.string.SavedMessages);
+                } else {
+                    final TLRPC.User user = getMessagesController().getUser(dialog.id);
+                    if (user != null) {
+                        title = UserObject.getUserName(user);
+                    }
+                }
+            } else {
+                final TLRPC.Chat chat = getMessagesController().getChat(-dialog.id);
+                if (chat != null && !ChatObject.isForum(chat)) {
+                    title = chat.title;
+                }
+            }
+            if (title == null || title.trim().isEmpty()) {
+                continue;
+            }
+            ids.add(dialog.id);
+            labels.add(title);
+        }
+        final AlertDialog.Builder builder = new AlertDialog.Builder(context, themeDelegate);
+        builder.setTitle(LocaleController.getString(R.string.CometgramQuickSwitch));
+        if (ids.isEmpty()) {
+            builder.setMessage(LocaleController.getString(R.string.CometgramQuickSwitchEmpty));
+        } else {
+            builder.setItems(labels.toArray(new CharSequence[0]), (dialog, which) -> cgOpenChat(ids.get(which)));
+        }
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void cgOpenChat(long id) {
+        final Bundle args = new Bundle();
+        if (DialogObject.isUserDialog(id)) {
+            args.putLong("user_id", id);
+        } else {
+            args.putLong("chat_id", -id);
+        }
+        if (getMessagesController().checkCanOpenChat(args, ChatActivity.this)) {
+            presentFragment(new ChatActivity(args), true);
+        }
+    }
+    // -------------------------------------------------------------------------------------------
+
+    // wizardsoft (B17): sohbetin sayısal kimliğini kopyala ---------------------------------------
+    /** Kullanıcı: kullanıcı kimliği; grup: -kimlik; kanal/süper grup: -100kimlik (Bot API biçimi). Yeni ağ isteği yok. */
+    private void cgCopyChatId() {
+        final Context context = getParentActivity();
+        if (context == null) {
+            return;
+        }
+        final String idText;
+        if (currentUser != null) {
+            idText = String.valueOf(currentUser.id);
+        } else if (currentChat != null) {
+            idText = (ChatObject.isChannel(currentChat) ? "-100" : "-") + currentChat.id;
+        } else {
+            return;
+        }
+        AndroidUtilities.addToClipboard(idText);
+        android.widget.Toast.makeText(context, String.format(LocaleController.getString(R.string.CometgramIdCopied), idText), android.widget.Toast.LENGTH_SHORT).show();
+    }
+    // -------------------------------------------------------------------------------------------
+
+    // wizardsoft (B35): mesaj şablonları --------------------------------------------------------
+    private void cgShowTemplates() {
+        final Context context = getParentActivity();
+        if (context == null || chatActivityEnterView == null) {
+            return;
+        }
+        final java.util.ArrayList<String> list = CometgramTemplates.list();
+        final org.telegram.ui.Components.EditTextCaption field = chatActivityEnterView.getEditField();
+        final String typed = field != null && field.getText() != null ? field.getText().toString().trim() : "";
+        final AlertDialog.Builder builder = new AlertDialog.Builder(context, themeDelegate);
+        builder.setTitle(LocaleController.getString(R.string.CometgramTemplates));
+        if (list.isEmpty()) {
+            builder.setMessage(LocaleController.getString(R.string.CometgramTemplatesEmpty));
+        } else {
+            final CharSequence[] labels = new CharSequence[list.size()];
+            for (int i = 0; i < labels.length; i++) {
+                labels[i] = CometgramTemplates.preview(list.get(i));
+            }
+            builder.setItems(labels, (dialog, which) -> cgInsertTemplate(list.get(which)));
+        }
+        if (!typed.isEmpty()) {
+            builder.setNeutralButton(LocaleController.getString(R.string.CometgramTemplatesSaveCurrent), (dialog, which) -> {
+                final boolean saved = CometgramTemplates.add(typed);
+                android.widget.Toast.makeText(context, LocaleController.getString(saved ? R.string.CometgramTemplatesSaved : R.string.CometgramTemplatesNotSaved), android.widget.Toast.LENGTH_SHORT).show();
+            });
+        }
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    /** Şablonu mesaj kutusuna imlecin olduğu yere ekler; gönderme kullanıcıya kalır. */
+    private void cgInsertTemplate(String text) {
+        if (chatActivityEnterView == null || text == null) {
+            return;
+        }
+        final org.telegram.ui.Components.EditTextCaption field = chatActivityEnterView.getEditField();
+        if (field == null || field.getText() == null) {
+            return;
+        }
+        final int start = Math.max(0, field.getSelectionStart());
+        final int end = Math.max(start, field.getSelectionEnd());
+        field.getText().replace(start, end, text);
+        field.requestFocus();
+        AndroidUtilities.showKeyboard(field);
+    }
+    // -------------------------------------------------------------------------------------------
+
+    // wizardsoft (B13): sohbet kilidi -----------------------------------------------------------
+    private String cgLockMenuText() {
+        return LocaleController.getString(CometgramChatLock.isLocked(currentAccount, dialog_id) ? R.string.CometgramChatLockMenuOff : R.string.CometgramChatLockMenu);
+    }
+
+    private void cgSetupChatLock() {
+        // createView yeniden çağrıldıysa eski örtü eski görünüm ağacında kalmıştır; kilitliyse yenisi eklenir
+        cgLockView = null;
+        if (chatMode != MODE_DEFAULT || dialog_id == 0 || contentView == null) {
+            return;
+        }
+        if (CometgramChatLock.isLocked(currentAccount, dialog_id)) {
+            cgLockView = CometgramChatLockView.attach(this, contentView, avatarContainer, true);
+        }
+    }
+
+    private void cgToggleChatLock() {
+        final Context context = getParentActivity();
+        if (context == null || chatMode != MODE_DEFAULT || dialog_id == 0) {
+            return;
+        }
+        if (cgLockView != null && cgLockView.isLocked()) {
+            return;
+        }
+        if (CometgramChatLock.isLocked(currentAccount, dialog_id)) {
+            CometgramChatLock.setLocked(currentAccount, dialog_id, false);
+            if (cgLockView != null) {
+                cgLockView.detach();
+                cgLockView = null;
+            }
+            android.widget.Toast.makeText(context, LocaleController.getString(R.string.CometgramChatUnlocked), android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            if (!CometgramChatLock.canAuthenticate(context)) {
+                android.widget.Toast.makeText(context, LocaleController.getString(R.string.CometgramChatLockNoCredential), android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            CometgramChatLock.setLocked(currentAccount, dialog_id, true);
+            if (cgLockView == null && contentView != null) {
+                // bu oturumda sohbet açık kalır; arka plana alınıp dönülünce ya da yeniden açılınca doğrulama ister
+                cgLockView = CometgramChatLockView.attach(this, contentView, avatarContainer, false);
+            }
+            android.widget.Toast.makeText(context, LocaleController.getString(R.string.CometgramChatLocked), android.widget.Toast.LENGTH_SHORT).show();
+        }
+        if (cgLockMenuItem != null) {
+            cgLockMenuItem.setText(cgLockMenuText());
+        }
+    }
+    // -------------------------------------------------------------------------------------------
 
     private void createSearchHashtagViewsIfNeeded() {
         if (hashtagSearchEmptyView != null || hashtagHistoryView != null) {
@@ -21209,6 +21517,10 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode == CG_EXPORT_REQUEST) { // wizardsoft: B18
+            cgOnExportPicked(resultCode, data);
+            return;
+        }
         if (resultCode == Activity.RESULT_OK) {
             if (requestCode == 0 || requestCode == 2) {
                 createChatAttachView();
@@ -30740,6 +31052,9 @@ public class ChatActivity extends BaseFragment implements
         super.onResume();
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
+        if (cgLockView != null) {
+            cgLockView.onResume();
+        }
         if (wasPaused && currentUser != null && currentUser.bot && chatMode == MODE_DEFAULT) {
             // the chat was kept open (back stack, app in background): the bot's description is not pushed by the server
             getMessagesController().reloadFullUserIfOutdated(currentUser, classGuid, 5000);
@@ -30964,6 +31279,9 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onPause() {
         super.onPause();
+        if (cgLockView != null) {
+            cgLockView.onPause();
+        }
         scrolling = false;
         if (scrimPopupWindow != null) {
             scrimPopupWindow.setPauseNotifications(false);
@@ -32047,6 +32365,8 @@ public class ChatActivity extends BaseFragment implements
                 options.add(OPTION_SUGGESTION_EDIT_TIME);
                 icons.add(R.drawable.msg_calendar2);
             }
+
+            CometgramMessageMenu.filter(items, options, icons); // wizardsoft: B21 - kullanıcının gizlediği menü öğeleri
 
             if (options.isEmpty() && optionsView == null) {
                 return false;

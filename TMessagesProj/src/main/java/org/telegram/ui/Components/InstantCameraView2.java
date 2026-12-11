@@ -32,6 +32,7 @@ import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ImageReceiver;
@@ -390,9 +391,16 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         showInitialPlaceholder();
         upload = new TelegramRoundVideoUpload(currentAccount, secretChat);
         activeOutputResolution = SharedSettings.roundVideoOutputResolution.get();
+        RoundVideoSession.CameraFacing initialFacing = SharedSettings.roundVideoLastCamera.get();
+        if (!fromPaused && org.telegram.messenger.CometgramSettings.videoMessageBackCamera()) { // wizardsoft: B55 - yeni kayıt arka kamerayla başlar (Camera2 kayıtçısı)
+            initialFacing = RoundVideoSession.CameraFacing.BACK;
+        }
+        if (BuildVars.DEBUG_VERSION) {
+            android.util.Log.d("CometgramVideoMsg", "showCamera fromPaused=" + fromPaused + " backSetting=" + org.telegram.messenger.CometgramSettings.videoMessageBackCamera() + " initialFacing=" + initialFacing);
+        }
         session = new RoundVideoSession.Builder(getContext(), textureView)
                 .setOutputDirectory(new File(ApplicationLoader.getFilesDirFixed(), "cache"))
-                .setInitialFacing(SharedSettings.roundVideoLastCamera.get())
+                .setInitialFacing(initialFacing)
                 .setOutputResolution(activeOutputResolution)
                 .setVideoBitrate(SharedSettings.roundVideoVideoBitrate.get())
                 .setCameraResolution(SharedSettings.roundVideoCameraResolution.get())

@@ -1148,6 +1148,12 @@ public class NotificationsController extends BaseController implements Notificat
                     }
                     continue;
                 }
+                if (CometgramSettings.notifWordsMuted(messageObject)) { // wizardsoft: B20 - yalnız bildirim gizlenir
+                    if (BuildVars.LOGS_ENABLED) {
+                        FileLog.d("skipped message because of Cometgram word filter");
+                    }
+                    continue;
+                }
                 if (messageObject.isStoryPush) {
                     long date = messageObject.messageOwner == null ? System.currentTimeMillis() : messageObject.messageOwner.date * 1000L;
                     long dialogId = messageObject.getDialogId();
@@ -1877,7 +1883,7 @@ public class NotificationsController extends BaseController implements Notificat
             preview[0] = true;
         }
         SharedPreferences preferences = getAccountInstance().getNotificationsSettings();
-        boolean dialogPreviewEnabled = preferences.getBoolean("content_preview_" + dialogId, true);
+        boolean dialogPreviewEnabled = preferences.getBoolean("content_preview_" + dialogId, true) && !CometgramChatLock.isLocked(currentAccount, dialogId);
         if (messageObject.isFcmMessage()) {
             if (chat_id == 0 && fromId != 0) {
                 if (Build.VERSION.SDK_INT > Build.VERSION_CODES.O_MR1) {
@@ -2580,7 +2586,7 @@ public class NotificationsController extends BaseController implements Notificat
             chatId = fromId < 0 ? -fromId : 0;
         }
         SharedPreferences preferences = getAccountInstance().getNotificationsSettings();
-        boolean dialogPreviewEnabled = preferences.getBoolean("content_preview_" + dialogId, true);
+        boolean dialogPreviewEnabled = preferences.getBoolean("content_preview_" + dialogId, true) && !CometgramChatLock.isLocked(currentAccount, dialogId);
         if (messageObject.isFcmMessage()) {
             if (chatId == 0 && fromId != 0) {
                 if (!dialogPreviewEnabled || !preferences.getBoolean("EnablePreviewAll", true)) {

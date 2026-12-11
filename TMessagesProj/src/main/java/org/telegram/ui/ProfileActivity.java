@@ -15038,6 +15038,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     new SearchResult(402, getString(R.string.AskAQuestion), getString(R.string.SettingsHelp), R.drawable.msg2_help, () -> f.showDialog(AlertsCreator.createSupportAlert(f, null))).withLink("tg://settings/ask-question"),
                     new SearchResult(403, getString(R.string.TelegramFAQ), getString(R.string.SettingsHelp), R.drawable.msg2_help, () -> Browser.openUrl(f.getParentActivity(), getString(R.string.TelegramFaqUrl))).withLink("tg://settings/faq"),
                     new SearchResult(404, getString(R.string.PrivacyPolicy), getString(R.string.SettingsHelp), R.drawable.msg2_help, () -> Browser.openUrl(f.getParentActivity(), getString(R.string.PrivacyPolicyUrl))).withLink("tg://settings/privacy-policy"),
+
+                    // wizardsoft: Cometgram ayarları ve ekranları, Telegram'ın ayar aramasında da bulunsun
+                    new SearchResult(1000, getString(R.string.CometgramSettings), R.drawable.msg_settings, () -> f.presentFragment(new CometgramSettingsActivity())),
+                    new SearchResult(1001, getString(R.string.CometgramDrafts), getString(R.string.CometgramSettings), R.drawable.msg_settings, () -> f.presentFragment(new CometgramDraftsActivity())),
+                    new SearchResult(1002, getString(R.string.CometgramStats), getString(R.string.CometgramSettings), R.drawable.msg_stats, () -> f.presentFragment(new CometgramStatsActivity())),
+                    new SearchResult(1003, getString(R.string.CometgramConnectionDoctor), getString(R.string.CometgramSettings), R.drawable.msg_settings, () -> f.presentFragment(new CometgramConnectionDoctorActivity())),
+                    new SearchResult(1004, getString(R.string.CometgramSecCheck), getString(R.string.CometgramSettings), R.drawable.msg2_secret, () -> f.presentFragment(new CometgramSecurityCheckActivity())),
+                    new SearchResult(1005, getString(R.string.CometgramDownloads), getString(R.string.CometgramSettings), R.drawable.msg_download, () -> f.presentFragment(new CometgramDownloadsActivity())),
+                    new SearchResult(1006, getString(R.string.CometgramTemplates), getString(R.string.CometgramSettings), R.drawable.msg_settings, () -> f.presentFragment(new CometgramTemplatesActivity())),
             };
         }
 

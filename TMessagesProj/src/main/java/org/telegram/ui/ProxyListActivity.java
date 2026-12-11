@@ -104,6 +104,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
     private int rotationTimeoutRow;
     private int rotationTimeoutInfoRow;
     private int deleteAllRow;
+    private int proxyImportRow = -1; // wizardsoft: panodan toplu proxy ekle
+    private int proxyDoctorRow = -1; // wizardsoft: bağlantı doktoru
 
     private ItemTouchHelper itemTouchHelper;
     private ActionBarMenuItem shareMenuItem;
@@ -490,6 +492,10 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 ConnectionsManager.setProxySettings(useProxySettings, SharedConfig.currentProxy.settings);
             } else if (position == proxyAddRow) {
                 presentFragment(new ProxySettingsActivity());
+            } else if (position == proxyImportRow) {
+                importProxiesFromClipboard();
+            } else if (position == proxyDoctorRow) {
+                presentFragment(new CometgramConnectionDoctorActivity());
             } else if (position == deleteAllRow) {
                 AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
                 builder.setMessage(getString(R.string.DeleteAllProxiesConfirm));
@@ -609,6 +615,48 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         return super.onBackPressed(invoked);
     }
 
+    /** wizardsoft: panodaki tüm proxy bağlantılarını (tg://proxy, tg://socks, t.me/proxy, t.me/socks) listeye ekler. */
+    private void importProxiesFromClipboard() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        String text = null;
+        try {
+            final android.content.ClipboardManager cm = (android.content.ClipboardManager) getParentActivity().getSystemService(Context.CLIPBOARD_SERVICE);
+            final android.content.ClipData clip = cm.getPrimaryClip();
+            if (clip != null && clip.getItemCount() > 0) {
+                text = clip.getItemAt(0).coerceToText(getParentActivity()).toString();
+            }
+        } catch (Throwable ignore) {
+        }
+        int added = 0, existing = 0;
+        if (!TextUtils.isEmpty(text)) {
+            final java.util.regex.Matcher matcher = java.util.regex.Pattern.compile(
+                    "(?:tg://|https?://(?:t|telegram)\\.me/)(?:proxy|socks)\\?\\S+", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(text);
+            while (matcher.find()) {
+                try {
+                    final ProxySettings settings = ProxySettings.fromUri(android.net.Uri.parse(matcher.group()));
+                    if (settings != null && settings.isValid()) {
+                        final SharedConfig.ProxyInfo info = new SharedConfig.ProxyInfo(settings);
+                        if (SharedConfig.addProxy(info) == info) {
+                            added++;
+                        } else {
+                            existing++;
+                        }
+                    }
+                } catch (Throwable ignore) {
+                }
+            }
+        }
+        final String message = added + existing == 0
+                ? getString(R.string.CometgramProxyImportNone)
+                : LocaleController.formatString(R.string.CometgramProxyImportResult, added, existing);
+        android.widget.Toast.makeText(getParentActivity(), message, android.widget.Toast.LENGTH_LONG).show();
+        if (added > 0) {
+            updateRows(true);
+        }
+    }
+
     private void updateRows(boolean notify) {
         rowCount = 0;
         useProxyRow = rowCount++;
@@ -674,6 +722,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
             proxyEndRow = -1;
         }
         proxyAddRow = rowCount++;
+        proxyImportRow = rowCount++;
+        proxyDoctorRow = rowCount++;
         proxyShadowRow = rowCount++;
         if (proxyList.size() >= 10) {
             deleteAllRow = rowCount++;
@@ -857,7 +907,11 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     TextSettingsCell textCell = (TextSettingsCell) holder.itemView;
                     ThemeBind.textColor(textCell.getTextView(), Theme.key_windowBackgroundWhiteBlackText);
                     if (position == proxyAddRow) {
-                        textCell.setText(getString(R.string.AddProxy), deleteAllRow != -1);
+                        textCell.setText(getString(R.string.AddProxy), true);
+                    } else if (position == proxyImportRow) {
+                        textCell.setText(getString(R.string.CometgramProxyImport), true);
+                    } else if (position == proxyDoctorRow) {
+                        textCell.setText(getString(R.string.CometgramConnectionDoctor), deleteAllRow != -1);
                     } else if (position == deleteAllRow) {
                         ThemeBind.textColor(textCell.getTextView(), Theme.key_text_RedRegular);
                         textCell.setText(getString(R.string.DeleteAllProxies), false);
@@ -955,7 +1009,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int position = holder.getAdapterPosition();
-            return position == useProxyRow || position == rotationRow || position == proxyAddRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
+            return position == useProxyRow || position == rotationRow || position == proxyAddRow || position == proxyImportRow || position == proxyDoctorRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
         }
 
         @Override
@@ -1003,6 +1057,10 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 return -2;
             } else if (position == proxyAddRow) {
                 return -3;
+            } else if (position == proxyImportRow) {
+                return -12;
+            } else if (position == proxyDoctorRow) {
+                return -13;
             } else if (position == useProxyRow) {
                 return -4;
             } else if (position == connectionsHeaderRow) {
@@ -1026,7 +1084,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         public int getItemViewType(int position) {
             if (position == useProxyShadowRow || position == proxyShadowRow) {
                 return VIEW_TYPE_SHADOW;
-            } else if (position == proxyAddRow || position == deleteAllRow) {
+            } else if (position == proxyAddRow || position == proxyImportRow || position == proxyDoctorRow || position == deleteAllRow) {
                 return VIEW_TYPE_TEXT_SETTING;
             } else if (position == useProxyRow || position == rotationRow) {
                 return VIEW_TYPE_TEXT_CHECK;

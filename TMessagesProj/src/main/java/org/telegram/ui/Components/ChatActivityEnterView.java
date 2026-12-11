@@ -169,6 +169,7 @@ import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
 import org.telegram.ui.ActionBar.ActionBarPopupWindow;
 import org.telegram.ui.ActionBar.AdjustPanLayoutHelper;
 import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.messenger.CometgramSettings; // wizardsoft
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.SimpleTextView;
@@ -8345,7 +8346,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     private boolean shownAiButton;
     private void showAiButton(boolean show_) {
-        final boolean show = (show_ || richDraftActive) && parentFragment != null && !parentFragment.isSecretChat() && (dictation == null || !dictation.isActive()); // [DICTATION] the styles island replaces it
+        final boolean show = !org.telegram.messenger.CometgramSettings.hideAiButton() /* wizardsoft */ && (show_ || richDraftActive) && parentFragment != null && !parentFragment.isSecretChat() && (dictation == null || !dictation.isActive()); // [DICTATION] the styles island replaces it
 
         if (shownAiButton == show) return;
         if (show) {
@@ -11158,6 +11159,27 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     protected boolean showConfirmAlert(Runnable onConfirmed) {
         return false;
+    }
+
+    /**
+     * wizardsoft: B11 - gönderme onayı. Ayar açıksa bir onay penceresi gösterir ve true döner; "Gönder"e basılırsa
+     * onConfirmed çalışır. Ayar kapalıysa hiçbir şey yapmaz ve false döner (çağıran normal akışa devam eder).
+     */
+    private boolean cgConfirmBeforeSend(boolean enabled, int titleRes, Runnable onConfirmed) {
+        if (!enabled || parentActivity == null) {
+            return false;
+        }
+        final AlertDialog.Builder builder = new AlertDialog.Builder(parentActivity, resourcesProvider);
+        builder.setTitle(getString(titleRes));
+        builder.setPositiveButton(getString(R.string.Send), (dialog, which) -> onConfirmed.run());
+        builder.setNegativeButton(getString(R.string.Cancel), null);
+        final AlertDialog alert = builder.create();
+        if (parentFragment != null) {
+            parentFragment.showDialog(alert);
+        } else {
+            alert.show();
+        }
+        return true;
     }
 
     public static boolean checkPremiumAnimatedEmoji(int currentAccount, long dialogId, BaseFragment parentFragment, FrameLayout container, CharSequence message) {
@@ -16241,6 +16263,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                             }
                         };
                         if (!showConfirmAlert(runnable)) {
+                            if (entry == null && cgConfirmBeforeSend(CometgramSettings.confirmGif(), R.string.CometgramConfirmSendGif, runnable)) { // wizardsoft: B11
+                                return;
+                            }
                             runnable.run();
                         }
                     });
@@ -16515,6 +16540,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                     MediaDataController.getInstance(currentAccount).addRecentSticker(MediaDataController.TYPE_IMAGE, parent, sticker, (int) (System.currentTimeMillis() / 1000), false);
                 };
                 if (!showConfirmAlert(runnable)) {
+                    if (!clearsInputField && cgConfirmBeforeSend(CometgramSettings.confirmSticker(), R.string.CometgramConfirmSendSticker, runnable)) { // wizardsoft: B11 (yalnız panelden dokunma)
+                        return;
+                    }
                     runnable.run();
                 }
             });

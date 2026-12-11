@@ -9476,6 +9476,16 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 extension = null;
             }
         }
+        if (BuildVars.DEBUG_VERSION) {
+            CometgramPrivacy.debugLog("document send: strip=" + CometgramSettings.stripExif() + " forceDoc=" + forceDocument + " mime=" + mime + " uri=" + (uri != null) + " path=" + path);
+        }
+        if (CometgramSettings.stripExif()) { // wizardsoft: B51 - temizlenmiş KOPYA gönderilir; asıl dosyaya dokunulmaz
+            final String cleanPath = CometgramPrivacy.stripPhotoMetadata(path);
+            if (cleanPath == null) {
+                return ERROR_TYPE_UNSUPPORTED;
+            }
+            path = cleanPath;
+        }
         final File f = new File(path);
         if (!f.exists() || f.length() == 0) {
             return ERROR_TYPE_UNSUPPORTED;
@@ -12057,6 +12067,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         int selectedCompression = Math.round(DownloadController.getInstance(UserConfig.selectedAccount).getMaxVideoBitrate() / (100f / compressionsCount));
 
         if (selectedCompression > compressionsCount) {
+            selectedCompression = compressionsCount;
+        }
+        if (CometgramSettings.videoBestQuality()) { // wizardsoft: B15 - doğrudan gönderimde de en yüksek düzey
             selectedCompression = compressionsCount;
         }
         boolean needCompress = false;

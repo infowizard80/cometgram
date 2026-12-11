@@ -63,6 +63,7 @@ import androidx.core.math.MathUtils;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ChatObject;
+import org.telegram.messenger.CometgramChatLock;
 import org.telegram.messenger.ChatThemeController;
 import org.telegram.utils.code.highlight.CodeHighlighting;
 import org.telegram.messenger.ContactsController;
@@ -2108,6 +2109,14 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         }
                     }
                 }
+            }
+
+            if (!isFolderCell() && !isForumCell() && !isDialogFolder() && message != null && CometgramChatLock.isLocked(currentAccount, currentDialogId)) {
+                // wizardsoft (B13): kilitli sohbetin mesaj önizlemesi listede gizlenir
+                messageString = CometgramChatLock.previewText();
+                messageNameString = null;
+                thumbsCount = 0;
+                drawForwardIcon = false;
             }
 
             if (!drawForwardIcon && !isFolderCell() && !isForumCell() && !isDialogFolder() && draftMessage == null && message != null && message.messageOwner != null && message.messageOwner.action instanceof TLRPC.TL_messageActionStarGift) {

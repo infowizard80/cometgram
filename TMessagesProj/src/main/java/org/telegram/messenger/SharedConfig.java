@@ -1414,6 +1414,21 @@ public class SharedConfig {
         editor.apply();
     }
 
+    /** wizardsoft: B15 - "Fotoğrafları varsayılan olarak yüksek kalitede gönder" (PhotoViewer'ın HD düğmesiyle aynı kayıt). */
+    public static void togglePhotoHighQualityDefault() {
+        photoHighQualityDefault = !photoHighQualityDefault;
+        SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+        preferences.edit().putBoolean("photoHighQualityDefault", photoHighQualityDefault).apply();
+    }
+
+    public static void toggleSystemEmoji() {
+        useSystemEmoji = !useSystemEmoji;
+        SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+        SharedPreferences.Editor editor = preferences.edit();
+        editor.putBoolean("useSystemEmoji", useSystemEmoji);
+        editor.apply();
+    }
+
     public static void toggleInappCamera() {
         inappCamera = !inappCamera;
         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
